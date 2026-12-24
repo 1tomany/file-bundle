@@ -171,10 +171,10 @@ $file = $dataDecoder->decodeText('{"id": 10}', FileType::Json, 'data.json');
 
 Use this method when the data is known to be Markdown. Leading and trailing whitespace is removed.
 
-| Argument               | Description                   |
-| ---------------------- | ----------------------------- |
-| `?string $markdown`    | The Markdown string           |
-| `?string $name = null` | See [File Names](#file-names) |
+| Argument               | Description                 |
+| ---------------------- | --------------------------- |
+| `?string $markdown`    | The Markdown string         |
+| `?string $name = null` | See [Filenames](#filenames) |
 
 ```php
 $file = $dataDecoder->fromMarkdown('**Hello, world!**', 'hello.md');
