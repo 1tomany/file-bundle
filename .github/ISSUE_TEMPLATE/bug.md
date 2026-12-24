@@ -29,6 +29,14 @@ If applicable, add screenshots or screen recordings to help explain the bug.
 - **OS version:** REQUIRED
 - **PHP version:** REQUIRED
 
+#### `composer.json`
+
+```json
+{
+    "require": {}
+}
+```
+
 ### Notes
 
 Additional notes or bullet points to help fix this bug.

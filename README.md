@@ -1,39 +1,16 @@
 # File Bundle for Symfony
 
-This bundle has the tools our Symfony applications use to work with files:
-
-| Feature                       | Namespace                      | Description                                                                        |
-| ----------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
-| [Data URIs](#data-uris)       | `OneToMany\FileBundle\DataUri` | Convert data URIs, files, URLs, base64 encoded data, and text into temporary files |
-| [EXIF data](#exif-data)       | `OneToMany\FileBundle\Exif`    | Read EXIF tags, timestamps, and GPS coordinates from JPEG and TIFF files           |
-| [PDF files](#pdf-files)       | `OneToMany\FileBundle\Pdf`     | Read metadata, rasterize pages, and extract text from PDF files                    |
-| [Twig filters](#twig-filters) | `OneToMany\FileBundle\Twig`    | Format a number of bytes as a human readable filesize                              |
-
-It replaces the `1tomany/data-uri`, `1tomany/exif-tools`, `1tomany/pdf-pack`, and `1tomany/twig-filesize` packages. See the [changelog](CHANGELOG.md) to migrate from them.
-
-## Requirements
-
-- PHP 8.5 or higher
-- The `bcmath`, `ctype`, `exif`, `fileinfo`, and `mbstring` extensions
-- Symfony 8.2 or higher components (installed by Composer)
-- [Poppler](#installing-poppler) to read and convert PDF files
+This bundle makes it easy to work with local and remote files in Symfony applications. It allows you to easily manage base64 encoded data URI's defined in [RFC 2397](https://www.rfc-editor.org/rfc/rfc2397.html), to parse and extract EXIF data from JPEG and TIFF images, to rasterize PDF documents as images, and to extract text from PDF documents.
 
 ## Installation
+
+Install the bundle using Composer:
 
 ```sh
 composer require 1tomany/file-bundle
 ```
 
-Symfony Flex enables the bundle automatically. If you do not use Flex, enable it in `config/bundles.php`:
-
-```php
-<?php
-
-return [
-    // ...
-    OneToMany\FileBundle\FileBundle::class => ['all' => true],
-];
-```
+## Basic usage
 
 Every service is registered with its arguments and tags, so no additional service configuration is necessary. Inject the services you need by type:
 
@@ -103,7 +80,7 @@ echo $file->toDataUri(); // data:text/plain;base64,SGVsbG8sIHdvcmxkIQ==
 
 The temporary file is deleted when `$file` is destructed. See [Temporary Files](#temporary-files) to keep it.
 
-### Decoding Data
+### Decoding data
 
 The `OneToMany\FileBundle\DataUri\DataDecoder` class has four methods:
 
@@ -116,7 +93,7 @@ The `OneToMany\FileBundle\DataUri\DataDecoder` class has four methods:
 
 Each method returns an object that implements `OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface`.
 
-Files are written to a `1tomany-data-uri` directory inside the system's temporary directory. Pass a different root directory, which must be a writable absolute path, to the constructor to change this:
+By default, files are written to a `1tomany-data-uri` directory inside the system's temporary directory. Pass a different root directory, which must be a writable absolute path, to the constructor to change this:
 
 ```php
 $dataDecoder = new DataDecoder(rootDirectory: '/path/to/directory');
@@ -139,7 +116,7 @@ Use this method when the type or source of the data is unknown. It accepts:
 > [!WARNING]
 > `decode()` reads any local file or URL the PHP process can access. Validate untrusted input before passing it to this method.
 
-##### Type Detection
+##### Type detection
 
 When `$type` is `null`, the type is detected with the `mime_content_type()` function, except for files with an `.htm` or `.jpg` extension, which keep that extension. The MIME type declared in a data URI is not used.
 
@@ -156,7 +133,7 @@ $file = $dataDecoder->decode('/path/to/notes', 'text/markdown');
 
 Unrecognized types resolve to `FileType::Other`, which has the MIME type `application/octet-stream` and no extension.
 
-##### File Names
+##### Filenames
 
 Providing `$name` is useful for handling file uploads where the original filename is preferred over the random one PHP assigns. If it is empty, the name is taken from the file or URL path, and a random name is generated if that is not possible.
 
@@ -203,7 +180,7 @@ Use this method when the data is known to be Markdown. Leading and trailing whit
 $file = $dataDecoder->fromMarkdown('**Hello, world!**', 'hello.md');
 ```
 
-### Temporary Files
+### Temporary files
 
 | Method           | Description                                                                      |
 | ---------------- | -------------------------------------------------------------------------------- |
@@ -269,7 +246,7 @@ Use the `data-uri:encode-file` command to output a file as a base64 encoded data
 php bin/console data-uri:encode-file /path/to/file.png
 ```
 
-## EXIF Data
+## EXIF data
 
 Inject `OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface` to read the EXIF data from JPEG and TIFF files:
 
@@ -298,7 +275,7 @@ The `ExifMap::getCapturedAt()` method attempts to create a `\DateTimeImmutable` 
 
 The `ExifMap::getTimestamp(string $tag)` method attempts to convert any tag to a `\DateTimeImmutable` object. Only integers and strings are converted; any other value returns `null`.
 
-### GPS Coordinates
+### GPS coordinates
 
 The `ExifMap::gps()` method converts the `GPSLatitude`, `GPSLatitudeRef`, `GPSLongitude`, `GPSLongitudeRef`, `GPSAltitude`, `GPSAltitudeRef`, `GPSDateStamp`, and `GPSTimeStamp` tags to a `GpsValue` object. It has four properties:
 
@@ -311,11 +288,11 @@ A positive `$altitude` is the number of meters above sea level, and a negative `
 
 An exception is thrown if a latitude or longitude tag has the wrong type, or if the latitude, longitude, or altitude is out of range. Altitude and timestamp tags with the wrong type are ignored.
 
-### Binary Conversion
+### Binary conversion
 
 Some EXIF tags store data encoded as binary bytes. For example, the `ComponentsConfiguration` tag stores a list of numbers as a NUL-terminated string. Control characters are converted to an integer or a list of integers so the data can be safely encoded as JSON and stored in a database as text.
 
-## PDF Files
+## PDF files
 
 Inject `OneToMany\FileBundle\Pdf\Contract\PdfClientInterface` to:
 
@@ -339,7 +316,7 @@ Debian and Ubuntu:
 apt-get install poppler-utils
 ```
 
-### Reading and Converting Files
+### Reading and converting files
 
 ```php
 <?php
@@ -375,7 +352,7 @@ The Poppler client converts all remaining pages if `$lastPage` is `null`.
 
 Converted pages are stored in memory, so `convert()` returns a `\Generator` that converts each page only when it is requested. Write the data of a page to the filesystem or use the `Page::toDataUri()` method to encode it as a data URI.
 
-### Changing the Vendor
+### Changing the vendor
 
 The PDF client has two properties:
 
@@ -390,7 +367,7 @@ $pdf = $this->pdfClient->use('mock')->files->read('/path/to/file.pdf');
 
 The client is a shared service, so the vendor stays changed for every other service that uses it.
 
-### Adding a Vendor
+### Adding a vendor
 
 Create a class that implements the `OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface` interface and use the `#[AsTaggedItem]` attribute to name the vendor. You can extend the `OneToMany\FileBundle\Pdf\Bridge\AbstractFileClient` class to validate the arguments the same way as the other clients.
 
@@ -405,7 +382,7 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 #[AsTaggedItem('imagick')]
 final readonly class ImagickFileClient extends AbstractFileClient
 {
-    // Implement the convert() and read() methods to satisfy the interface
+    // Implement the methods to satisfy the interface
 }
 ```
 
@@ -419,11 +396,11 @@ onetomany_file:
 
 If your service isn't autoconfigured, tag it with `onetomany.file.pdf_file_client` and set the `vendor` attribute to the name of the vendor.
 
-## Twig Filters
+## Twig filters
 
 ### `filesize`
 
-Converts a number of bytes to a human readable string. This filter requires the `symfony/twig-bundle` package and has the following arguments:
+Converts a number of bytes to a human readable string. The filter is registered automatically if the `symfony/twig-bundle` package is installed. It has the following arguments:
 
 - `scale` The number of decimals to display, between `0` and `4` inclusive. The default is `0`.
 - `spacer` The string that separates the filesize and unit. The default is an empty string.
@@ -433,7 +410,7 @@ Converts a number of bytes to a human readable string. This filter requires the 
 {{ 851856|filesize(0, ' ') }} {# 832 KB #}
 ```
 
-## Error Handling
+## Error handling
 
 All exceptions thrown by this bundle implement `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`:
 
@@ -443,9 +420,9 @@ All exceptions thrown by this bundle implement `OneToMany\FileBundle\Contract\Ex
 
 The original exception, if there is one, is available from the `getPrevious()` method.
 
-## Usage Without Symfony
+## Usage without Symfony
 
-The classes can be used without a Symfony application or service container:
+The classes can be used without a Symfony application or service container, however you will need to manually build a container when constructing a new instance of the `OneToMany\FileBundle\Pdf\PdfClient` class.
 
 ```php
 <?php
