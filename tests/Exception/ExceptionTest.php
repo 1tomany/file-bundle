@@ -3,12 +3,11 @@
 namespace OneToMany\FileBundle\Tests\Exception;
 
 use OneToMany\FileBundle\Contract\Exception\ExceptionInterface;
-use OneToMany\FileBundle\Exception\DomainException;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exception\LogicException;
 use OneToMany\FileBundle\Exception\RuntimeException;
-use OneToMany\FileBundle\Pdf\Exception\DomainException as PdfDomainException;
-use OneToMany\FileBundle\Pdf\Exception\RangeException as PdfRangeException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException as PdfDomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException as PdfRangeException;
 use OneToMany\FileBundle\Pdf\Exception\RuntimeException as PdfRuntimeException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -39,11 +38,11 @@ final class ExceptionTest extends TestCase
     public static function providerExceptionAndParent(): array
     {
         return [
-            [DomainException::class, \DomainException::class],
+            [InvalidArgumentException::class, \DomainException::class],
             [InvalidArgumentException::class, \InvalidArgumentException::class],
             [LogicException::class, \LogicException::class],
             [RuntimeException::class, \RuntimeException::class],
-            [PdfDomainException::class, DomainException::class],
+            [PdfDomainException::class, InvalidArgumentException::class],
             [PdfRangeException::class, \RangeException::class],
             [PdfRuntimeException::class, RuntimeException::class],
         ];

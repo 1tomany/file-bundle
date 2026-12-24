@@ -4,7 +4,7 @@ namespace OneToMany\FileBundle\DataUri\Serializer;
 
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\DataUri\DataDecoder;
-use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
@@ -34,8 +34,8 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
      *
      * @param string|\Stringable|File $data
      *
-     * @throws DomainException when the data is an invalid file {@see Symfony\Component\HttpFoundation\File\UploadedFile}
-     * @throws DomainException when the data is an unexpected type
+     * @throws InvalidArgumentException when the data is an invalid file {@see Symfony\Component\HttpFoundation\File\UploadedFile}
+     * @throws InvalidArgumentException when the data is an unexpected type
      */
     #[\Override]
     public function denormalize(
@@ -47,7 +47,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
         if ($data instanceof File) {
             if ($data instanceof UploadedFile) {
                 if (!$data->isValid()) {
-                    throw new DomainException($data->getErrorMessage());
+                    throw new InvalidArgumentException($data->getErrorMessage());
                 }
 
                 $name = $data->getClientOriginalName();
@@ -61,7 +61,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
         }
 
         if (!is_string($data)) {
-            throw new DomainException(sprintf('Expected data of type "%s", "%s" given.', 'string', get_debug_type($data)));
+            throw new InvalidArgumentException(sprintf('Expected data of type "%s", "%s" given.', 'string', get_debug_type($data)));
         }
 
         // The data is not a URL or an encoded URI,
@@ -84,7 +84,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
      *   format: non-empty-lowercase-string,
      * }
      *
-     * @throws DomainException when the data is an unexpected type {@see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface}
+     * @throws InvalidArgumentException when the data is an unexpected type {@see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface}
      */
     #[\Override]
     public function normalize(
@@ -93,7 +93,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
         array $context = [],
     ): array {
         if (!$data instanceof TemporaryFileInterface) {
-            throw new DomainException(sprintf('Expected data of type "%s", "%s" given.', TemporaryFileInterface::class, get_debug_type($data)));
+            throw new InvalidArgumentException(sprintf('Expected data of type "%s", "%s" given.', TemporaryFileInterface::class, get_debug_type($data)));
         }
 
         return [
@@ -174,9 +174,6 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
         ];
     }
 
-    /**
-     * @see https://github.com/1tomany/rich-bundle/issues/66
-     */
     private function isPlaintextData(string $data): bool
     {
         $isHttpUrl = false !== filter_var($data, FILTER_VALIDATE_URL) && 0 === stripos($data, 'http');

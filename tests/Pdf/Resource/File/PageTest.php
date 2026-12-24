@@ -3,7 +3,7 @@
 namespace OneToMany\FileBundle\Tests\Pdf\Resource\File;
 
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -34,7 +34,7 @@ final class PageTest extends TestCase
 
     public function testPageCannotBeNegative(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The page must be greater than 0.');
 
         new Page(OutputType::Text, '', -1);

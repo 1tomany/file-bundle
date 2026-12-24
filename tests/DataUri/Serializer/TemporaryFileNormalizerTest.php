@@ -4,7 +4,7 @@ namespace OneToMany\FileBundle\Tests\DataUri\Serializer;
 
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\DataUri\Serializer\TemporaryFileNormalizer;
-use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\File;
@@ -21,7 +21,7 @@ final class TemporaryFileNormalizerTest extends TestCase
 {
     public function testDenormalizingUploadedFileRequiresItToBeValid(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The file "photo.jpeg" was only partially uploaded.');
 
         new TemporaryFileNormalizer()->denormalize(new UploadedFile('/path/to/photo.jpeg', 'photo.jpeg', 'image/jpeg', UPLOAD_ERR_PARTIAL, true), TemporaryFileInterface::class);
@@ -45,7 +45,7 @@ final class TemporaryFileNormalizerTest extends TestCase
     {
         $data = new \DateTimeImmutable();
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('Expected data of type "string", "'.get_debug_type($data).'" given.');
 
         new TemporaryFileNormalizer()->denormalize($data, TemporaryFileInterface::class); // @phpstan-ignore argument.type

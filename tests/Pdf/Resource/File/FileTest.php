@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Tests\Pdf\Resource\File;
 
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\File\File;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +22,7 @@ final class FileTest extends TestCase
 
     public function testPathCannotBeEmpty(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The path cannot be empty.');
 
         new File('', 1);
@@ -30,7 +30,7 @@ final class FileTest extends TestCase
 
     public function testPageCountCannotBeNegative(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The page count cannot be negative.');
 
         new File('file.pdf', -1);

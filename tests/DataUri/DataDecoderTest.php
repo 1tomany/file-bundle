@@ -4,7 +4,7 @@ namespace OneToMany\FileBundle\Tests\DataUri;
 
 use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\DataDecoder;
-use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use org\bovigo\vfs\vfsStream;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,7 +25,7 @@ final class DataDecoderTest extends TestCase
 {
     public function testConstructorRequiresNonEmptyRootDirectory(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The root directory cannot be empty.');
 
         new DataDecoder(rootDirectory: ' ');
@@ -38,7 +38,7 @@ final class DataDecoderTest extends TestCase
         $this->assertDirectoryExists($rootDirectory);
         $this->assertDirectoryIsNotWritable($rootDirectory);
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The root directory "'.$rootDirectory.'" is not writable.');
 
         new DataDecoder(rootDirectory: $rootDirectory);
@@ -52,7 +52,7 @@ final class DataDecoderTest extends TestCase
         $this->assertDirectoryIsWritable($rootDirectory);
         $this->assertTrue(Path::isRelative($rootDirectory));
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The root directory "'.$rootDirectory.'" is not an absolute path.');
 
         new DataDecoder(rootDirectory: $rootDirectory);
@@ -60,7 +60,7 @@ final class DataDecoderTest extends TestCase
 
     public function testDecodingDataRequiresStringableData(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The data must be a non-NULL string or implement the "\Stringable" interface.');
 
         (void) new DataDecoder()->decode(null);
@@ -68,7 +68,7 @@ final class DataDecoderTest extends TestCase
 
     public function testDecodingDataRequiresNonEmptyData(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The data cannot be empty.');
 
         (void) new DataDecoder()->decode(' ');
@@ -76,7 +76,7 @@ final class DataDecoderTest extends TestCase
 
     public function testDecodingDataRequiresDataToNotBeDirectory(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The data cannot be a directory.');
 
         (void) new DataDecoder()->decode(__DIR__);
@@ -84,7 +84,7 @@ final class DataDecoderTest extends TestCase
 
     public function testDecodingDataRequiresDataToNotContainNonPrintableBytes(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The data cannot contain non-printable, control, or NULL-terminated characters.');
 
         (void) new DataDecoder()->decode(random_bytes(1024));
@@ -98,7 +98,7 @@ final class DataDecoderTest extends TestCase
 
         vfsStream::setup(structure: [$file]);
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The file "'.$file->url().'" is not readable.');
 
         $this->assertFileIsNotReadable($file->url());
@@ -298,7 +298,7 @@ final class DataDecoderTest extends TestCase
             }
         }
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The type "'.$type->getName().'" is not text.');
 
         (void) new DataDecoder()->decodeText('Hello, world!', $type);

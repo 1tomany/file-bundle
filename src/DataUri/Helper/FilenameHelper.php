@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\DataUri\Helper;
 
-use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use Random\RandomError;
 use Random\RandomException;
@@ -37,19 +37,19 @@ final readonly class FilenameHelper
     /**
      * @return non-empty-string
      *
-     * @throws DomainException when the filename length is not positive
-     * @throws DomainException when the filename length is too long
+     * @throws InvalidArgumentException when the filename length is not positive
+     * @throws InvalidArgumentException when the filename length is too long
      * @throws RuntimeException when generating a sufficiently random name fails
      * @throws RuntimeException when an empty filename is generated
      */
     public static function generate(int $length): string
     {
         if ($length < 1) {
-            throw new DomainException('The filename length must be positive.');
+            throw new InvalidArgumentException('The filename length must be positive.');
         }
 
         if ($length > self::MAXIMUM_GENERATED_LENGTH) {
-            throw new DomainException(sprintf('The filename length must be less than or equal to %d.', self::MAXIMUM_GENERATED_LENGTH));
+            throw new InvalidArgumentException(sprintf('The filename length must be less than or equal to %d.', self::MAXIMUM_GENERATED_LENGTH));
         }
 
         try {
@@ -68,7 +68,7 @@ final readonly class FilenameHelper
     /**
      * @return ?non-empty-string
      *
-     * @throws DomainException when the normalized filename is greater than `PHP_MAXPATHLEN` characters
+     * @throws InvalidArgumentException when the normalized filename is greater than `PHP_MAXPATHLEN` characters
      */
     public static function normalize(?string $filename): ?string
     {
@@ -119,7 +119,7 @@ final readonly class FilenameHelper
             $filename = trim(implode('.', $nameBits));
 
             if (strlen($filename) > PHP_MAXPATHLEN) {
-                throw new DomainException(sprintf('The normalized filename cannot be greater than %d characters.', PHP_MAXPATHLEN));
+                throw new InvalidArgumentException(sprintf('The normalized filename cannot be greater than %d characters.', PHP_MAXPATHLEN));
             }
 
             return '' === $filename ? null : $filename;

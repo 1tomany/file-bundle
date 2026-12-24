@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Pdf\Resource\File;
 
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 
 use function basename;
 use function trim;
@@ -29,19 +29,19 @@ final readonly class File
         int $pageCount,
     ) {
         if ('' === $path = trim($path)) {
-            throw new DomainException('The path cannot be empty.');
+            throw new InvalidArgumentException('The path cannot be empty.');
         }
 
         $this->path = $path;
 
         if ('' === $name = basename($path)) {
-            throw new DomainException('The file name cannot be empty.');
+            throw new InvalidArgumentException('The file name cannot be empty.');
         }
 
         $this->name = $name;
 
         if ($pageCount < 0) {
-            throw new DomainException('The page count cannot be negative.');
+            throw new InvalidArgumentException('The page count cannot be negative.');
         }
 
         $this->pageCount = $pageCount;

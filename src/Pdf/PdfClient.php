@@ -4,7 +4,7 @@ namespace OneToMany\FileBundle\Pdf;
 
 use OneToMany\FileBundle\Pdf\Contract\PdfClientInterface;
 use OneToMany\FileBundle\Pdf\Contract\Resource\FilesInterface;
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\Files;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 
@@ -31,7 +31,7 @@ final class PdfClient implements PdfClientInterface
     #[\Override]
     public function use(string $provider): static
     {
-        $provider = DomainException::validateProvider($provider);
+        $provider = Registry::validateProvider($provider);
 
         if (!isset($this->facades['files'][$provider])) {
             $this->facades['files'][$provider] = new Files(...[

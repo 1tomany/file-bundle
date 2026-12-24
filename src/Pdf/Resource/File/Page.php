@@ -3,7 +3,7 @@
 namespace OneToMany\FileBundle\Pdf\Resource\File;
 
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 
 use function base64_encode;
 use function hash;
@@ -28,7 +28,7 @@ final readonly class Page implements \Stringable
     public string $hash;
 
     /**
-     * @throws DomainException when the page is less than 0
+     * @throws InvalidArgumentException when the page is less than 0
      */
     public function __construct(
         public OutputType $outputType,
@@ -36,7 +36,7 @@ final readonly class Page implements \Stringable
         int $page = 1,
     ) {
         if ($page <= 0) {
-            throw new DomainException('The page must be greater than 0.');
+            throw new InvalidArgumentException('The page must be greater than 0.');
         }
 
         $this->page = $page;

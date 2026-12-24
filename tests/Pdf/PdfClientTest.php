@@ -4,7 +4,7 @@ namespace OneToMany\FileBundle\Tests\Pdf;
 
 use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
 use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\ImagickProvider;
@@ -39,7 +39,7 @@ final class PdfClientTest extends TestCase
 
     public function testProviderCannotBeEmpty(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The provider cannot be empty.');
 
         new PdfClient('', new Registry([new PopplerProvider()]));

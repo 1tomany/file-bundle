@@ -3,8 +3,7 @@
 namespace OneToMany\FileBundle\Pdf\Contract\Resource;
 
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
-use OneToMany\FileBundle\Pdf\Exception\DomainException;
-use OneToMany\FileBundle\Pdf\Exception\RangeException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\File\File;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
 
@@ -21,12 +20,12 @@ interface FilesInterface
      *
      * @return \Generator<int, Page>
      *
-     * @throws DomainException when the path is empty
-     * @throws DomainException when the path is not a readable file
-     * @throws DomainException when the first page is less than 1
-     * @throws DomainException when the last page is less than 1
-     * @throws DomainException when the last page is less than the first page
-     * @throws RangeException when the resolution is outside the minimum and maximum bounds
+     * @throws InvalidArgumentException when the path is empty
+     * @throws InvalidArgumentException when the path is not a readable file
+     * @throws InvalidArgumentException when the first page is less than 1
+     * @throws InvalidArgumentException when the last page is less than 1
+     * @throws InvalidArgumentException when the last page is less than the first page
+     * @throws InvalidArgumentException when the resolution is outside the minimum and maximum bounds
      */
     public function convert(
         string $path,

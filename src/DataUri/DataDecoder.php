@@ -6,7 +6,7 @@ use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\DataUri\Helper\FilenameHelper;
 use OneToMany\FileBundle\DataUri\Record\TemporaryFile;
-use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -56,9 +56,9 @@ final class DataDecoder
     private const string FILE_DIRECTORY = '1tomany-data-uri';
 
     /**
-     * @throws DomainException when the root directory is an empty string
-     * @throws DomainException when the root directory is not writable
-     * @throws DomainException when the root directory is not an absolute path
+     * @throws InvalidArgumentException when the root directory is an empty string
+     * @throws InvalidArgumentException when the root directory is not writable
+     * @throws InvalidArgumentException when the root directory is not an absolute path
      */
     public function __construct(
         private readonly Filesystem $filesystem = new Filesystem(),
@@ -69,15 +69,15 @@ final class DataDecoder
         }
 
         if ('' === $rootDirectory = trim($rootDirectory)) {
-            throw new DomainException('The root directory cannot be empty.');
+            throw new InvalidArgumentException('The root directory cannot be empty.');
         }
 
         if (!is_writable($rootDirectory)) {
-            throw new DomainException(sprintf('The root directory "%s" is not writable.', $rootDirectory));
+            throw new InvalidArgumentException(sprintf('The root directory "%s" is not writable.', $rootDirectory));
         }
 
         if (!Path::isAbsolute($rootDirectory)) {
-            throw new DomainException(sprintf('The root directory "%s" is not an absolute path.', $rootDirectory));
+            throw new InvalidArgumentException(sprintf('The root directory "%s" is not an absolute path.', $rootDirectory));
         }
 
         $this->rootDirectory = $rootDirectory;
@@ -90,11 +90,11 @@ final class DataDecoder
         ?string $name = null,
     ): TemporaryFileInterface {
         if (!is_string($data) && !$data instanceof \Stringable) {
-            throw new DomainException('The data must be a non-NULL string or implement the "\Stringable" interface.');
+            throw new InvalidArgumentException('The data must be a non-NULL string or implement the "\Stringable" interface.');
         }
 
         if ('' === $data = trim($data)) {
-            throw new DomainException('The data cannot be empty.');
+            throw new InvalidArgumentException('The data cannot be empty.');
         }
 
         $dataIsUrl = $dataIsFile = false;
@@ -108,15 +108,15 @@ final class DataDecoder
         }
 
         if (!$dataIsFile && is_dir($data)) {
-            throw new DomainException('The data cannot be a directory.');
+            throw new InvalidArgumentException('The data cannot be a directory.');
         }
 
         if (!ctype_print($data)) {
-            throw new DomainException('The data cannot contain non-printable, control, or NULL-terminated characters.');
+            throw new InvalidArgumentException('The data cannot contain non-printable, control, or NULL-terminated characters.');
         }
 
         if ($dataIsFile && !is_readable($data)) {
-            throw new DomainException(sprintf('The file "%s" is not readable.', $data));
+            throw new InvalidArgumentException(sprintf('The file "%s" is not readable.', $data));
         }
 
         // Determine the file name
@@ -252,7 +252,7 @@ final class DataDecoder
         }
 
         if (!$type->isText()) {
-            throw new DomainException(sprintf('The type "%s" is not text.', $type->getName()));
+            throw new InvalidArgumentException(sprintf('The type "%s" is not text.', $type->getName()));
         }
 
         return $this->decodeBase64(base64_encode((string) $text), $type, $name);

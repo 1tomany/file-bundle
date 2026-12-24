@@ -3,7 +3,7 @@
 namespace OneToMany\FileBundle\Tests\DataUri\Helper;
 
 use OneToMany\FileBundle\DataUri\Helper\FilenameHelper;
-use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -18,7 +18,7 @@ final class FilenameHelperTest extends TestCase
 {
     public function testGeneratingFilenameRequiresNonZeroLength(): void
     {
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The filename length must be positive.');
 
         FilenameHelper::generate(0);
@@ -29,7 +29,7 @@ final class FilenameHelperTest extends TestCase
         $fileNameLength = -random_int(0, 128);
         $this->assertLessThan(1, $fileNameLength);
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The filename length must be positive.');
 
         FilenameHelper::generate($fileNameLength);
@@ -42,7 +42,7 @@ final class FilenameHelperTest extends TestCase
         $filenameLength = random_int($maximumLength + 1, PHP_INT_MAX);
         $this->assertGreaterThan($maximumLength, $filenameLength);
 
-        $this->expectException(DomainException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The filename length must be less than or equal to '.$maximumLength.'.');
 
         FilenameHelper::generate($filenameLength);
