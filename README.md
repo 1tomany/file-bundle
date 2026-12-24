@@ -64,24 +64,24 @@ Below is the complete configuration for this bundle with its default values. To 
 ```yaml
 onetomany_file:
     pdf_client:
-        provider: 'poppler'
+        vendor: 'poppler'
 
-        poppler_provider:
+        poppler_client:
             pdfinfo_binary: 'pdfinfo'
             pdftoppm_binary: 'pdftoppm'
             pdftotext_binary: 'pdftotext'
 ```
 
-#### `onetomany_file.pdf_client.provider`
+#### `onetomany_file.pdf_client.vendor`
 
-The provider used to read and convert PDF files. Possible values are:
+The vendor used to read and convert PDF files. Possible values are:
 
 - `poppler` The Poppler command line tools (default)
-- `mock` A mock provider for testing
+- `mock` A mock client for testing
 
-You can also [add your own provider](#adding-a-provider).
+You can also [add your own vendor](#adding-a-vendor).
 
-#### `onetomany_file.pdf_client.poppler_provider`
+#### `onetomany_file.pdf_client.poppler_client`
 
 The names or paths of the `pdfinfo`, `pdftoppm`, and `pdftotext` binaries. Use an absolute path if a binary is not located in your `$PATH`.
 
@@ -319,7 +319,7 @@ Inject `OneToMany\FileBundle\Pdf\Contract\PdfClientInterface` to:
 
 ### Installing Poppler
 
-The default provider uses the [Symfony Process Component](https://symfony.com/doc/current/components/process.html) to run the [Poppler](https://poppler.freedesktop.org/) command line tools. Ensure the `pdfinfo`, `pdftoppm`, and `pdftotext` binaries are installed.
+The default vendor uses the [Symfony Process Component](https://symfony.com/doc/current/components/process.html) to run the [Poppler](https://poppler.freedesktop.org/) command line tools. Ensure the `pdfinfo`, `pdftoppm`, and `pdftotext` binaries are installed.
 
 macOS:
 
@@ -363,49 +363,53 @@ The `convert()` method has the following arguments:
 | `OutputType $outputType = OutputType::Jpeg` | Convert each page to `Jpeg`, `Png`, or `Text`       |
 | `int $resolution = 72`                      | The resolution in DPI, between 48 and 300 inclusive |
 
-The Poppler provider converts all remaining pages if `$lastPage` is `null`.
+The Poppler client converts all remaining pages if `$lastPage` is `null`.
 
 Converted pages are stored in memory, so `convert()` returns a `\Generator` that converts each page only when it is requested. Write the data of a page to the filesystem or use the `Page::toDataUri()` method to encode it as a data URI.
 
-### Changing the Provider
+### Changing the Vendor
 
-The active provider can be changed at runtime. Resources are memoized, so switching back to a provider reuses its `files` property:
+The PDF client has two properties:
+
+- `$vendor` The name of the vendor being used
+- `$files` The client used to read and convert files
+
+They are set from the `onetomany_file.pdf_client.vendor` option, and can be overwritten at runtime with the `use()` method:
 
 ```php
 $pdf = $this->pdfClient->use('mock')->files->read('/path/to/file.pdf');
 ```
 
-The client is a shared service, so the provider stays changed for every other service that uses it.
+The client is a shared service, so the vendor stays changed for every other service that uses it.
 
-### Adding a Provider
+### Adding a Vendor
 
-Create a class that implements the `OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface` interface:
+Create a class that implements the `OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface` interface and use the `#[AsTaggedItem]` attribute to name the vendor. You can extend the `OneToMany\FileBundle\Pdf\Bridge\AbstractFileClient` class to validate the arguments the same way as the other clients.
 
 ```php
 <?php
 
 namespace App\Pdf;
 
-use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
+use OneToMany\FileBundle\Pdf\Bridge\AbstractFileClient;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
-final readonly class ImagickProvider implements ProviderInterface
+#[AsTaggedItem('imagick')]
+final readonly class ImagickFileClient extends AbstractFileClient
 {
-    public static function getProvider(): string
-    {
-        return 'imagick';
-    }
-
     // Implement the convert() and read() methods to satisfy the interface
 }
 ```
 
-Autoconfigured services that implement this interface are tagged automatically. Set the `provider` option to the name of the provider to use it:
+Next, set the `onetomany_file.pdf_client.vendor` option to the name of the vendor:
 
 ```yaml
 onetomany_file:
     pdf_client:
-        provider: 'imagick'
+        vendor: 'imagick'
 ```
+
+If your service isn't autoconfigured, tag it with `onetomany.file.pdf_file_client` and set the `vendor` attribute to the name of the vendor.
 
 ## Twig Filters
 
@@ -440,13 +444,16 @@ The classes can be used without a Symfony application or service container:
 
 use OneToMany\FileBundle\DataUri\DataDecoder;
 use OneToMany\FileBundle\Exif\Reader\ExifTagReader;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 $dataDecoder = new DataDecoder();
 $exifTagReader = new ExifTagReader();
-$pdfClient = new PdfClient('poppler', new Registry([new PopplerProvider()]));
+$pdfClient = new PdfClient('poppler', new Registry(new ServiceLocator([
+    'poppler' => static fn () => new FileClient(),
+])));
 ```
 
 ## Examples

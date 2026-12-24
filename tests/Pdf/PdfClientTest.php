@@ -3,45 +3,63 @@
 namespace OneToMany\FileBundle\Tests\Pdf;
 
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
-use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
+use OneToMany\FileBundle\Pdf\Bridge\Mock\FileClient as MockFileClient;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient as PopplerFileClient;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
-use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\ImagickProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 #[Group('UnitTests')]
 #[Group('PdfTests')]
 final class PdfClientTest extends TestCase
 {
-    public function testUsingProviderMemoizesFilesResources(): void
+    public function testConstructingClientUsesVendor(): void
     {
-        $registry = new Registry([
-            new MockProvider(),
-            new PopplerProvider(),
-            new ImagickProvider(),
-        ]);
+        $pdfClient = $this->createPdfClient();
 
-        $pdfClient = new PdfClient('poppler', $registry);
-
-        $pdfClient->use('mock');
-        $mockFiles = $pdfClient->files;
-
-        $pdfClient->use('poppler');
-        $popplerFiles = $pdfClient->files;
-
-        $this->assertNotSame($mockFiles, $popplerFiles);
-        $this->assertSame($mockFiles, $pdfClient->use(' MOCK ')->files);
-        $this->assertSame($popplerFiles, $pdfClient->use(' POPPLER ')->files);
-        $this->assertSame(1, $pdfClient->use('imagick')->files->read(__FILE__)->pageCount);
+        $this->assertSame('poppler', $pdfClient->vendor);
+        $this->assertInstanceOf(PopplerFileClient::class, $pdfClient->files);
     }
 
-    public function testProviderCannotBeEmpty(): void
+    public function testConstructingClientRequiresVendorToExist(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The provider cannot be empty.');
+        $this->expectExceptionMessageIs('A PDF client for the vendor "invalid" could not be found.');
 
-        new PdfClient('', new Registry([new PopplerProvider()]));
+        new PdfClient('invalid', new Registry(new ServiceLocator([])));
+    }
+
+    public function testUsingVendorOverwritesVendorAndFiles(): void
+    {
+        $pdfClient = $this->createPdfClient();
+
+        $this->assertSame($pdfClient, $pdfClient->use('mock'));
+        $this->assertSame('mock', $pdfClient->vendor);
+        $this->assertInstanceOf(MockFileClient::class, $pdfClient->files);
+        $this->assertInstanceOf(PopplerFileClient::class, $pdfClient->use('poppler')->files);
+    }
+
+    public function testUsingInvalidVendorKeepsCurrentVendor(): void
+    {
+        $pdfClient = $this->createPdfClient();
+
+        try {
+            $pdfClient->use('invalid');
+            $this->fail('Using an invalid vendor did not throw an exception.');
+        } catch (InvalidArgumentException) {
+        }
+
+        $this->assertSame('poppler', $pdfClient->vendor);
+        $this->assertInstanceOf(PopplerFileClient::class, $pdfClient->files);
+    }
+
+    private function createPdfClient(): PdfClient
+    {
+        return new PdfClient('poppler', new Registry(new ServiceLocator([
+            'mock' => static fn () => new MockFileClient(),
+            'poppler' => static fn () => new PopplerFileClient(),
+        ])));
     }
 }

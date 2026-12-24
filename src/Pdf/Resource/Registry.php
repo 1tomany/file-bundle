@@ -3,63 +3,35 @@
 namespace OneToMany\FileBundle\Pdf\Resource;
 
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
-use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
+use OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface;
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\ContainerInterface;
 
 use function sprintf;
-use function strtolower;
-use function trim;
 
 final readonly class Registry
 {
-    /**
-     * @var array<non-empty-lowercase-string, ProviderInterface>
-     */
-    private array $providers;
-
-    /**
-     * @param iterable<ProviderInterface> $providers
-     *
-     * @throws InvalidArgumentException when a provider is already registered
-     */
-    public function __construct(iterable $providers)
-    {
-        $indexedProviders = [];
-
-        foreach ($providers as $provider) {
-            $name = self::validateProvider($provider::getProvider());
-
-            if (isset($indexedProviders[$name])) {
-                throw new InvalidArgumentException(sprintf('The "%s" provider is already registered.', $name));
-            }
-
-            $indexedProviders[$name] = $provider;
-        }
-
-        $this->providers = $indexedProviders;
+    public function __construct(
+        private ContainerInterface $files,
+    ) {
     }
 
     /**
-     * @throws InvalidArgumentException when a provider is not registered
-     */
-    public function get(string $provider): ProviderInterface
-    {
-        $provider = self::validateProvider($provider);
-
-        return $this->providers[$provider]
-            ?? throw new InvalidArgumentException(sprintf('The "%s" provider is not registered.', $provider));
-    }
-
-    /**
-     * @return non-empty-lowercase-string
+     * @param non-empty-lowercase-string $vendor
      *
-     * @throws InvalidArgumentException when the provider is empty
+     * @throws InvalidArgumentException when a PDF client for the vendor could not be found
      */
-    public static function validateProvider(string $provider): string
+    public function get(string $vendor): FileClientInterface
     {
-        if ('' === $provider = strtolower(trim($provider))) {
-            throw new InvalidArgumentException('The provider cannot be empty.');
+        try {
+            $client = $this->files->get($vendor);
+        } catch (ContainerExceptionInterface $e) {
         }
 
-        return $provider;
+        if (isset($e) || !isset($client) || !$client instanceof FileClientInterface) {
+            throw new InvalidArgumentException(sprintf('A PDF client for the vendor "%s" could not be found.', $vendor), previous: $e ?? null);
+        }
+
+        return $client;
     }
 }

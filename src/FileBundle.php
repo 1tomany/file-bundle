@@ -9,9 +9,9 @@ use OneToMany\FileBundle\Exif\Contract\Reader\ExifReaderInterface;
 use OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface;
 use OneToMany\FileBundle\Exif\Reader\ExifTagReader;
 use OneToMany\FileBundle\Exif\Reader\NativeExifReader;
-use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
-use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
+use OneToMany\FileBundle\Pdf\Bridge\Mock\FileClient as MockFileClient;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient as PopplerFileClient;
+use OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface;
 use OneToMany\FileBundle\Pdf\Contract\PdfClientInterface;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
@@ -22,13 +22,24 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
-use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_iterator;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\tagged_locator;
 
 class FileBundle extends AbstractBundle
 {
-    private const string PDF_PROVIDER_TAG = 'onetomany.file.pdf_provider';
-
     protected string $extensionAlias = 'onetomany_file';
+
+    /**
+     * @see Symfony\Component\HttpKernel\Bundle\BundleInterface
+     */
+    #[\Override]
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+
+        $container
+            ->registerForAutoconfiguration(FileClientInterface::class)
+            ->addTag('onetomany.file.pdf_file_client');
+    }
 
     /**
      * @see Symfony\Component\Config\Definition\ConfigurableInterface
@@ -45,11 +56,11 @@ class FileBundle extends AbstractBundle
                     ->arrayNode('pdf_client')
                         ->addDefaultsIfNotSet()
                         ->children()
-                            ->stringNode('provider')
+                            ->stringNode('vendor')
                                 ->cannotBeEmpty()
                                 ->defaultValue('poppler')
                             ->end()
-                            ->arrayNode('poppler_provider')
+                            ->arrayNode('poppler_client')
                                 ->addDefaultsIfNotSet()
                                 ->children()
                                     ->stringNode('pdfinfo_binary')
@@ -77,8 +88,8 @@ class FileBundle extends AbstractBundle
      *
      * @param array{
      *   pdf_client: array{
-     *     provider: non-empty-string,
-     *     poppler_provider: array{
+     *     vendor: non-empty-lowercase-string,
+     *     poppler_client: array{
      *       pdfinfo_binary: non-empty-string,
      *       pdftoppm_binary: non-empty-string,
      *       pdftotext_binary: non-empty-string,
@@ -92,10 +103,6 @@ class FileBundle extends AbstractBundle
         ContainerConfigurator $container,
         ContainerBuilder $builder,
     ): void {
-        $builder
-            ->registerForAutoconfiguration(ProviderInterface::class)
-            ->addTag(self::PDF_PROVIDER_TAG);
-
         $container
             ->services()
                 // Data URI
@@ -116,19 +123,19 @@ class FileBundle extends AbstractBundle
                     ->alias(ExifTagReaderInterface::class, service(ExifTagReader::class))
 
                 // PDF
-                ->set(MockProvider::class)
-                    ->tag(self::PDF_PROVIDER_TAG)
-                ->set(PopplerProvider::class)
-                    ->tag(self::PDF_PROVIDER_TAG)
-                    ->arg('$pdfInfoBinary', $config['pdf_client']['poppler_provider']['pdfinfo_binary'])
-                    ->arg('$pdfToPpmBinary', $config['pdf_client']['poppler_provider']['pdftoppm_binary'])
-                    ->arg('$pdfToTextBinary', $config['pdf_client']['poppler_provider']['pdftotext_binary'])
                 ->set(Registry::class)
-                    ->arg('$providers', tagged_iterator(self::PDF_PROVIDER_TAG))
+                    ->arg('$files', tagged_locator('onetomany.file.pdf_file_client', 'vendor'))
                 ->set(PdfClient::class)
-                    ->arg('$defaultProvider', $config['pdf_client']['provider'])
-                    ->arg('$providers', service(Registry::class))
+                    ->arg('$vendor', $config['pdf_client']['vendor'])
+                    ->arg('$registry', service(Registry::class))
                     ->alias(PdfClientInterface::class, service(PdfClient::class))
+                ->set(MockFileClient::class)
+                    ->tag('onetomany.file.pdf_file_client', ['vendor' => 'mock'])
+                ->set(PopplerFileClient::class)
+                    ->tag('onetomany.file.pdf_file_client', ['vendor' => 'poppler'])
+                    ->arg('$pdfInfoBinary', $config['pdf_client']['poppler_client']['pdfinfo_binary'])
+                    ->arg('$pdfToPpmBinary', $config['pdf_client']['poppler_client']['pdftoppm_binary'])
+                    ->arg('$pdfToTextBinary', $config['pdf_client']['poppler_client']['pdftotext_binary'])
 
                 // Twig
                 ->set(FilesizeExtension::class)

@@ -59,10 +59,19 @@ To add a file type:
 
 ### `Pdf`
 
-`PdfClient` is a facade for the resources of the active provider. `Files` validates the arguments before it calls the provider, so a provider does not have to.
+`PdfClient` has a property for each type of resource, and `$files` is currently the only one. When it's created, it asks the `Registry` for the client that belongs to the vendor in the `onetomany_file.pdf_client.vendor` option. The `use()` method overwrites the vendor and its clients. The `Registry` uses a service locator, so only the clients for the vendors that are used are created.
 
-- Providers implement `ProviderInterface` and live in `src/Pdf/Bridge`. Tag them with `onetomany.file.pdf_provider`.
-- `convert()` must return a generator that converts each page only when it is requested, because the pages are stored in memory.
+- Vendor specific code belongs in `src/Pdf/Bridge/<Vendor>` and must not be exposed by the interfaces in `src/Pdf/Contract`.
+- Every client must validate the path, pages, and resolution with the methods in `AbstractFileClient` so that all vendors behave the same.
+- `convert()` must validate the arguments when it is called, and return a generator that converts each page only when it is requested, because the pages are stored in memory. A method that uses `yield` does not run until it is iterated, so generate the pages in a separate method.
+- Attributes like `#[AutoconfigureTag]` have no effect on the interfaces in this bundle because Symfony only reads them from classes loaded by the application. Use `registerForAutoconfiguration()` in `FileBundle::build()` instead.
+
+To add a vendor:
+
+1. Create `src/Pdf/Bridge/<Vendor>/FileClient.php` and extend `AbstractFileClient`.
+2. Register it in `FileBundle::loadExtension()` with the `onetomany.file.pdf_file_client` tag and a lowercase `vendor` attribute.
+3. Add a `<vendor>_client` section to `pdf_client` in `FileBundle::configure()` if it has options.
+4. Update `README.md`.
 
 ## Code
 
@@ -82,7 +91,7 @@ We use PHPUnit for our automated testing. We never aim for 100% test coverage, h
 
 Tests mirror the structure of `src`. Each test class has two groups: `UnitTests`, followed by the name of the module being tested, like `PdfTests`. Tests must never make a network request. Cast calls to `DataDecoder` methods to `(void)` when the returned object is not used, such as when expecting an exception.
 
-The tests in `PopplerProviderTest` require the Poppler command line tools and compare the hashes of the converted images, so they can fail with a different version of Poppler.
+The tests in `tests/Pdf/Bridge/Poppler/FileClientTest.php` require the Poppler command line tools and compare the hashes of the converted images, so they can fail with a different version of Poppler.
 
 ## Changelog
 

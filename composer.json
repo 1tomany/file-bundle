@@ -33,6 +33,7 @@
         "ext-exif": "*",
         "ext-fileinfo": "*",
         "ext-mbstring": "*",
+        "psr/container": "^2.0",
         "symfony/config": "^8.2",
         "symfony/console": "^8.2",
         "symfony/dependency-injection": "^8.2",

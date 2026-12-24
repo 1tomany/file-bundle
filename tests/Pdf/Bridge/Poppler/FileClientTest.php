@@ -2,10 +2,12 @@
 
 namespace OneToMany\FileBundle\Tests\Pdf\Bridge\Poppler;
 
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient;
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Pdf\Exception\RuntimeException;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
+use org\bovigo\vfs\vfsStream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Large;
@@ -19,7 +21,7 @@ use function iterator_to_array;
 #[Large]
 #[Group('UnitTests')]
 #[Group('PdfTests')]
-final class PopplerProviderTest extends TestCase
+final class FileClientTest extends TestCase
 {
     #[DataProvider('providerInvalidBinaryAndOperation')]
     public function testOperationsRequireValidBinaries(
@@ -29,19 +31,19 @@ final class PopplerProviderTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIs('The executable "'.$binary.'" could not be found.');
 
-        $provider = match ($outputType) {
-            null => new PopplerProvider(pdfInfoBinary: $binary),
-            OutputType::Text => new PopplerProvider(pdfToTextBinary: $binary),
-            default => new PopplerProvider(pdfToPpmBinary: $binary),
+        $client = match ($outputType) {
+            null => new FileClient(pdfInfoBinary: $binary),
+            OutputType::Text => new FileClient(pdfToTextBinary: $binary),
+            default => new FileClient(pdfToPpmBinary: $binary),
         };
 
         if (null === $outputType) {
-            $provider->read(__FILE__);
+            $client->read(__FILE__);
 
             return;
         }
 
-        $provider->convert(__DIR__.'/../../../../data/files/pages-1.pdf', fromPage: 1, toPage: 1, outputType: $outputType)->current();
+        $client->convert(__DIR__.'/../../../../data/files/pages-1.pdf', firstPage: 1, lastPage: 1, outputType: $outputType)->current();
     }
 
     /**
@@ -61,16 +63,20 @@ final class PopplerProviderTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('May not be a PDF file');
 
-        new PopplerProvider()->read(__FILE__);
+        new FileClient()->read(__FILE__);
     }
 
     public function testReadingRequiresProcessToStart(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageMatches('/^Reading the file "a+" failed.$/');
+        $this->expectExceptionMessageMatches('/^Reading the file "vfs:\/\/root\/a+" failed.$/');
 
         // Exceeds the maximum size of the arguments on all platforms
-        new PopplerProvider()->read(str_repeat('a', 8 * 1024 * 1024));
+        $file = vfsStream::newFile(str_repeat('a', 8 * 1024 * 1024));
+
+        vfsStream::setup(structure: [$file]);
+
+        new FileClient()->read($file->url());
     }
 
     #[DataProvider('providerPathAndPageCount')]
@@ -78,7 +84,7 @@ final class PopplerProviderTest extends TestCase
         string $path,
         int $pageCount,
     ): void {
-        $this->assertSame($pageCount, new PopplerProvider()->read($path)->pageCount);
+        $this->assertSame($pageCount, new FileClient()->read($path)->pageCount);
     }
 
     /**
@@ -99,7 +105,7 @@ final class PopplerProviderTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('May not be a PDF file');
 
-        new PopplerProvider()->convert(__FILE__, toPage: 1)->current();
+        new FileClient()->convert(__FILE__, lastPage: 1)->current();
     }
 
     public function testConvertingRequiresValidPage(): void
@@ -107,21 +113,33 @@ final class PopplerProviderTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('Wrong page range given');
 
-        new PopplerProvider()->convert(__DIR__.'/../../../../data/files/pages-1.pdf', 2, 2)->current();
+        new FileClient()->convert(__DIR__.'/../../../../data/files/pages-1.pdf', 2, 2)->current();
     }
 
-    #[DataProvider('providerPathRangeAndCount')]
-    public function testConvertingPageRanges(
-        string $path,
-        int $fromPage,
-        ?int $toPage,
-        int $count,
-    ): void {
-        $this->assertCount($count, iterator_to_array(new PopplerProvider()->convert($path, $fromPage, $toPage)));
+    public function testConvertingValidatesArgumentsBeforeIteration(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The last page must be greater than or equal to the first page.');
+
+        new FileClient()->convert(__DIR__.'/../../../../data/files/pages-1.pdf', 2, 1);
     }
 
     /**
-     * @return list<array{string, int, ?int, int}>
+     * @param positive-int $firstPage
+     * @param ?positive-int $lastPage
+     */
+    #[DataProvider('providerPathRangeAndCount')]
+    public function testConvertingPageRanges(
+        string $path,
+        int $firstPage,
+        ?int $lastPage,
+        int $count,
+    ): void {
+        $this->assertCount($count, iterator_to_array(new FileClient()->convert($path, $firstPage, $lastPage)));
+    }
+
+    /**
+     * @return list<array{string, positive-int, ?positive-int, int}>
      */
     public static function providerPathRangeAndCount(): array
     {
@@ -134,13 +152,16 @@ final class PopplerProviderTest extends TestCase
         ];
     }
 
+    /**
+     * @param positive-int $page
+     */
     #[DataProvider('providerPathPageAndText')]
     public function testConvertingPdfToText(
         string $path,
         int $page,
         string $text,
     ): void {
-        $pages = new PopplerProvider()->convert(
+        $pages = new FileClient()->convert(
             $path, $page, $page, OutputType::Text,
         );
 
@@ -152,7 +173,7 @@ final class PopplerProviderTest extends TestCase
     }
 
     /**
-     * @return list<array{string, int, string}>
+     * @return list<array{string, positive-int, string}>
      */
     public static function providerPathPageAndText(): array
     {
@@ -164,6 +185,10 @@ final class PopplerProviderTest extends TestCase
         ];
     }
 
+    /**
+     * @param positive-int $page
+     * @param int<48, 300> $resolution
+     */
     #[DataProvider('providerImageArgumentsAndHash')]
     public function testConvertingPdfToImage(
         string $path,
@@ -172,7 +197,7 @@ final class PopplerProviderTest extends TestCase
         int $resolution,
         string $hash,
     ): void {
-        $page = new PopplerProvider()->convert($path, $page, $page, $outputType, $resolution)->current();
+        $page = new FileClient()->convert($path, $page, $page, $outputType, $resolution)->current();
 
         $this->assertInstanceOf(Page::class, $page);
         $this->assertSame($hash, $page->hash);
@@ -184,7 +209,7 @@ final class PopplerProviderTest extends TestCase
     }
 
     /**
-     * @return list<array{string, int, OutputType, int, string}>
+     * @return list<array{string, positive-int, OutputType, int<48, 300>, string}>
      */
     public static function providerImageArgumentsAndHash(): array
     {

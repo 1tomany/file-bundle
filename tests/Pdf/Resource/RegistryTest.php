@@ -3,52 +3,36 @@
 namespace OneToMany\FileBundle\Tests\Pdf\Resource;
 
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
-use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
+use OneToMany\FileBundle\Pdf\Bridge\Mock\FileClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
-use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\ImagickProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 #[Group('UnitTests')]
 #[Group('PdfTests')]
 final class RegistryTest extends TestCase
 {
-    public function testGettingProvider(): void
-    {
-        $provider = new PopplerProvider();
-
-        $this->assertSame($provider, new Registry([$provider])->get('poppler'));
-    }
-
-    public function testGettingThirdPartyProvider(): void
-    {
-        $provider = new ImagickProvider();
-
-        $this->assertSame($provider, new Registry([$provider])->get(' IMAGICK '));
-    }
-
-    public function testGettingProviderRequiresRegistration(): void
+    public function testGettingClientRequiresVendorToExist(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The "poppler" provider is not registered.');
+        $this->expectExceptionMessageIs('A PDF client for the vendor "invalid" could not be found.');
 
-        new Registry([])->get('poppler');
+        new Registry(new ServiceLocator([]))->get('invalid');
     }
 
-    public function testGettingProviderRequiresNonEmptyProvider(): void
+    public function testGettingClientRequiresFileClientInterface(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The provider cannot be empty.');
+        $this->expectExceptionMessageIs('A PDF client for the vendor "error" could not be found.');
 
-        new Registry([])->get(' ');
+        new Registry(new ServiceLocator(['error' => static fn () => new \stdClass()]))->get('error');
     }
 
-    public function testRegisteringDuplicateProviderFails(): void
+    public function testGettingClient(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The "mock" provider is already registered.');
+        $client = new FileClient();
 
-        new Registry([new MockProvider(), new MockProvider()]);
+        $this->assertSame($client, new Registry(new ServiceLocator(['mock' => static fn () => $client]))->get('mock'));
     }
 }

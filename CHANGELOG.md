@@ -4,7 +4,7 @@
 
 This is the first release. It requires PHP 8.5 and Symfony 8.2.
 
-It merges the following packages into a single bundle. Each one has its own namespace, and everything below that namespace, other than the exceptions, has the same structure as before:
+It merges the following packages into a single bundle. Each one has its own namespace, and everything below that namespace, other than the exceptions and PDF clients, has the same structure as before:
 
 | Package                 | Old namespace         | New namespace                  |
 | ----------------------- | --------------------- | ------------------------------ |
@@ -27,9 +27,9 @@ To migrate an application from these packages:
     ```yaml
     onetomany_file:
         pdf_client:
-            provider: 'poppler'
+            vendor: 'poppler'
 
-            poppler_provider:
+            poppler_client:
                 pdfinfo_binary: 'pdfinfo'
                 pdftoppm_binary: 'pdftoppm'
                 pdftotext_binary: 'pdftotext'
@@ -37,10 +37,18 @@ To migrate an application from these packages:
 
 - Remove the `OneToMany\Twig\FilesizeExtension` service definition. The bundle registers the extension.
 - Remove any service definitions for the EXIF classes. `OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface` can now be autowired.
-- Rename the `onetomany.pdfpack.provider` tag to `onetomany.file.pdf_provider` if you tag a PDF provider yourself
+- PDF providers are now called vendors:
+    - Rename the `provider` and `poppler_provider` options to `vendor` and `poppler_client`, as shown above
+    - Replace `ProviderInterface` with `OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface`. Remove the `getProvider()` method and name the vendor with the `#[AsTaggedItem]` attribute, and rename the `$fromPage` and `$toPage` arguments of `convert()` to `$firstPage` and `$lastPage`.
+    - Validate the arguments in your own clients, or extend `OneToMany\FileBundle\Pdf\Bridge\AbstractFileClient` and use its methods. They are no longer validated before your client is called.
+    - Replace `MockProvider` and `PopplerProvider` with the `FileClient` classes in `OneToMany\FileBundle\Pdf\Bridge\Mock` and `OneToMany\FileBundle\Pdf\Bridge\Poppler`
+    - Replace `FilesInterface` with `FileClientInterface`, which has the same resolution constants. The `Files` class was removed.
+    - Construct the `Registry` with a PSR-11 container, like a Symfony `ServiceLocator`, that is indexed by vendor
+    - Vendor names are no longer trimmed or converted to lowercase
+    - Rename the `onetomany.pdfpack.provider` tag to `onetomany.file.pdf_file_client`, and set its `vendor` attribute, if you tag a PDF client yourself
 
 It also fixes the following bugs:
 
 - `ExifValue::toFloat()` returned `null` instead of `0.0` for the string `0`
 - `DataDecoder::decode()` threw a Symfony exception when the path of the temporary file was too long
-- `PopplerProvider` threw a Symfony exception when a process could not be started
+- The Poppler client threw a Symfony exception when a process could not be started

@@ -2,43 +2,32 @@
 
 namespace OneToMany\FileBundle\Pdf;
 
+use OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface;
 use OneToMany\FileBundle\Pdf\Contract\PdfClientInterface;
-use OneToMany\FileBundle\Pdf\Contract\Resource\FilesInterface;
-use OneToMany\FileBundle\Pdf\Resource\Files;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 
 final class PdfClient implements PdfClientInterface
 {
+    public private(set) FileClientInterface $files;
+
     /**
-     * @var array{
-     *   files: array<non-empty-lowercase-string, FilesInterface>,
-     * }
+     * @param non-empty-lowercase-string $vendor
      */
-    private array $facades = [
-        'files' => [],
-    ];
-
-    public private(set) FilesInterface $files;
-
     public function __construct(
-        string $defaultProvider,
-        private readonly Registry $providers,
+        public private(set) string $vendor,
+        private readonly Registry $registry,
     ) {
-        $this->use($defaultProvider);
+        $this->use($vendor);
     }
 
+    /**
+     * @see OneToMany\FileBundle\Pdf\Contract\PdfClientInterface
+     */
     #[\Override]
-    public function use(string $provider): static
+    public function use(string $vendor): static
     {
-        $provider = Registry::validateProvider($provider);
-
-        if (!isset($this->facades['files'][$provider])) {
-            $this->facades['files'][$provider] = new Files(...[
-                'provider' => $this->providers->get($provider),
-            ]);
-        }
-
-        $this->files = $this->facades['files'][$provider];
+        $this->files = $this->registry->get($vendor);
+        $this->vendor = $vendor;
 
         return $this;
     }

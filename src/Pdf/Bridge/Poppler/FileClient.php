@@ -2,10 +2,9 @@
 
 namespace OneToMany\FileBundle\Pdf\Bridge\Poppler;
 
+use OneToMany\FileBundle\Pdf\Bridge\AbstractFileClient;
 use OneToMany\FileBundle\Pdf\Bridge\Trait\ExecutableTrait;
-use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
-use OneToMany\FileBundle\Pdf\Contract\Resource\FilesInterface;
 use OneToMany\FileBundle\Pdf\Exception\RuntimeException;
 use OneToMany\FileBundle\Pdf\Resource\File\File;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
@@ -18,7 +17,7 @@ use function str_starts_with;
 use function substr;
 use function trim;
 
-final readonly class PopplerProvider implements ProviderInterface
+final readonly class FileClient extends AbstractFileClient
 {
     use ExecutableTrait;
 
@@ -30,35 +29,71 @@ final readonly class PopplerProvider implements ProviderInterface
     }
 
     /**
-     * @see OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface
-     *
-     * @return 'poppler'
-     */
-    #[\Override]
-    public static function getProvider(): string
-    {
-        return 'poppler';
-    }
-
-    /**
-     * @see OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface
+     * @see OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface
      *
      * @throws RuntimeException when converting one or more pages fails
      */
     #[\Override]
     public function convert(
         string $path,
-        int $fromPage = 1,
-        ?int $toPage = null,
+        int $firstPage = 1,
+        ?int $lastPage = null,
         OutputType $outputType = OutputType::Jpeg,
-        int $resolution = FilesInterface::DEFAULT_RESOLUTION,
+        int $resolution = self::DEFAULT_RESOLUTION,
     ): \Generator {
-        $toPage ??= $this->read($path)->getPageCount();
+        $path = $this->validatePath($path);
+
+        $this->validatePages($firstPage, $lastPage);
+        $this->validateResolution($resolution);
+
+        return $this->convertPages($path, $firstPage, $lastPage, $outputType, $resolution);
+    }
+
+    /**
+     * @see OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface
+     *
+     * @throws RuntimeException when reading the PDF fails
+     */
+    #[\Override]
+    public function read(string $path): File
+    {
+        $path = $this->validatePath($path);
+
+        try {
+            $output = new Process([$this->findExecutable($this->pdfInfoBinary), $path])->mustRun()->getOutput();
+        } catch (ProcessExceptionInterface $e) {
+            throw RuntimeException::readingPdfFailed($path, $this->getErrorOutput($e), $e);
+        }
+
+        foreach (explode("\n", $output) as $line) {
+            if (str_starts_with($line, 'Pages:')) {
+                $pageCount = trim(substr($line, 6));
+            }
+        }
+
+        return new File($path, isset($pageCount) ? (int) $pageCount : 1);
+    }
+
+    /**
+     * @param non-empty-string $path
+     *
+     * @return \Generator<int, Page>
+     *
+     * @throws RuntimeException when converting one or more pages fails
+     */
+    private function convertPages(
+        string $path,
+        int $firstPage,
+        ?int $lastPage,
+        OutputType $outputType,
+        int $resolution,
+    ): \Generator {
+        $lastPage ??= $this->read($path)->getPageCount();
 
         if ($outputType->isText()) {
             $binary = $this->findExecutable($this->pdfToTextBinary);
 
-            for ($page = $fromPage; $page <= $toPage; ++$page) {
+            for ($page = $firstPage; $page <= $lastPage; ++$page) {
                 try {
                     $output = new Process([$binary, '-nodiag', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path, '-'])->mustRun()->getOutput();
                 } catch (ProcessExceptionInterface $e) {
@@ -73,7 +108,7 @@ final readonly class PopplerProvider implements ProviderInterface
 
         $binary = $this->findExecutable($this->pdfToPpmBinary);
 
-        for ($page = $fromPage; $page <= $toPage; ++$page) {
+        for ($page = $firstPage; $page <= $lastPage; ++$page) {
             try {
                 $output = new Process([$binary, $outputType->isJpeg() ? '-jpeg' : '-png', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path])->mustRun()->getOutput();
             } catch (ProcessExceptionInterface $e) {
@@ -82,29 +117,6 @@ final readonly class PopplerProvider implements ProviderInterface
 
             yield new Page($outputType, $output, $page);
         }
-    }
-
-    /**
-     * @see OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface
-     *
-     * @throws RuntimeException when reading the PDF fails
-     */
-    #[\Override]
-    public function read(string $path): File
-    {
-        try {
-            $output = new Process([$this->findExecutable($this->pdfInfoBinary), $path])->mustRun()->getOutput();
-        } catch (ProcessExceptionInterface $e) {
-            throw RuntimeException::readingPdfFailed($path, $this->getErrorOutput($e), $e);
-        }
-
-        foreach (explode("\n", $output) as $line) {
-            if (str_starts_with($line, 'Pages:')) {
-                $pageCount = trim(substr($line, 6));
-            }
-        }
-
-        return new File($path, isset($pageCount) ? (int) $pageCount : 1);
     }
 
     private function getErrorOutput(ProcessExceptionInterface $e): ?string

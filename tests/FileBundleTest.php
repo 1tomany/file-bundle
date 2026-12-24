@@ -10,14 +10,14 @@ use OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface;
 use OneToMany\FileBundle\Exif\Reader\ExifTagReader;
 use OneToMany\FileBundle\Exif\Reader\NativeExifReader;
 use OneToMany\FileBundle\FileBundle;
-use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
-use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
+use OneToMany\FileBundle\Pdf\Bridge\Mock\FileClient as MockFileClient;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient as PopplerFileClient;
+use OneToMany\FileBundle\Pdf\Contract\Client\FileClientInterface;
 use OneToMany\FileBundle\Pdf\Contract\PdfClientInterface;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 use OneToMany\FileBundle\Tests\Fixture\FileServicesConsumer;
-use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\ImagickProvider;
+use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\Imagick\FileClient as ImagickFileClient;
 use OneToMany\FileBundle\Twig\FilesizeExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -63,12 +63,12 @@ final class FileBundleTest extends TestCase
     {
         $container = $this->loadExtension();
 
-        $this->assertTrue($container->getDefinition(MockProvider::class)->hasTag('onetomany.file.pdf_provider'));
-        $this->assertTrue($container->getDefinition(PopplerProvider::class)->hasTag('onetomany.file.pdf_provider'));
+        $this->assertTrue($container->getDefinition(MockFileClient::class)->hasTag('onetomany.file.pdf_file_client'));
+        $this->assertTrue($container->getDefinition(PopplerFileClient::class)->hasTag('onetomany.file.pdf_file_client'));
         $this->assertTrue($container->hasDefinition(Registry::class));
-        $this->assertSame('poppler', $container->getDefinition(PdfClient::class)->getArgument('$defaultProvider'));
+        $this->assertSame('poppler', $container->getDefinition(PdfClient::class)->getArgument('$vendor'));
         $this->assertSame(PdfClient::class, $container->getAlias(PdfClientInterface::class)->__toString());
-        $this->assertTrue($container->getAutoconfiguredInstanceof()[ProviderInterface::class]->hasTag('onetomany.file.pdf_provider'));
+        $this->assertTrue($container->getAutoconfiguredInstanceof()[FileClientInterface::class]->hasTag('onetomany.file.pdf_file_client'));
     }
 
     public function testRegisteringTwigServices(): void
@@ -115,11 +115,11 @@ final class FileBundleTest extends TestCase
         $this->assertSame(new DataDecoder()->decode(__FILE__)->toDataUri(), $commandTester->getDisplay());
     }
 
-    public function testConfiguredPdfProviderIsUsedByAutowiredClient(): void
+    public function testConfiguredPdfVendorIsUsedByAutowiredClient(): void
     {
         $container = $this->loadExtension([
             'pdf_client' => [
-                'provider' => 'mock',
+                'vendor' => 'mock',
             ],
         ]);
 
@@ -132,16 +132,16 @@ final class FileBundleTest extends TestCase
         $this->assertSame(__FILE__, $client->files->read(__FILE__)->path);
     }
 
-    public function testConfiguredThirdPartyPdfProviderIsAutowired(): void
+    public function testConfiguredThirdPartyPdfVendorIsAutowired(): void
     {
         $container = $this->loadExtension([
             'pdf_client' => [
-                'provider' => 'imagick',
+                'vendor' => 'imagick',
             ],
         ]);
 
         $container
-            ->register(ImagickProvider::class)
+            ->register(ImagickFileClient::class)
             ->setAutoconfigured(true);
 
         $container
@@ -160,7 +160,7 @@ final class FileBundleTest extends TestCase
     {
         $container = $this->loadExtension([
             'pdf_client' => [
-                'poppler_provider' => [
+                'poppler_client' => [
                     'pdfinfo_binary' => '/bin/pdfinfo',
                     'pdftoppm_binary' => '/bin/pdftoppm',
                     'pdftotext_binary' => '/bin/pdftotext',
@@ -168,11 +168,11 @@ final class FileBundleTest extends TestCase
             ],
         ]);
 
-        $provider = $container->getDefinition(PopplerProvider::class);
+        $client = $container->getDefinition(PopplerFileClient::class);
 
-        $this->assertSame('/bin/pdfinfo', $provider->getArgument('$pdfInfoBinary'));
-        $this->assertSame('/bin/pdftoppm', $provider->getArgument('$pdfToPpmBinary'));
-        $this->assertSame('/bin/pdftotext', $provider->getArgument('$pdfToTextBinary'));
+        $this->assertSame('/bin/pdfinfo', $client->getArgument('$pdfInfoBinary'));
+        $this->assertSame('/bin/pdftoppm', $client->getArgument('$pdfToPpmBinary'));
+        $this->assertSame('/bin/pdftotext', $client->getArgument('$pdfToTextBinary'));
     }
 
     /**
@@ -192,9 +192,9 @@ final class FileBundleTest extends TestCase
     public static function providerInvalidConfig(): array
     {
         return [
-            [['provider' => 'poppler']],
-            [['pdf_client' => ['provider' => '']]],
-            [['pdf_client' => ['poppler_provider' => ['pdfinfo_binary' => '']]]],
+            [['vendor' => 'poppler']],
+            [['pdf_client' => ['vendor' => '']]],
+            [['pdf_client' => ['poppler_client' => ['pdfinfo_binary' => '']]]],
         ];
     }
 
@@ -204,7 +204,11 @@ final class FileBundleTest extends TestCase
     private function loadExtension(array $config = []): ContainerBuilder
     {
         $container = new ContainerBuilder();
-        $extension = new FileBundle()->getContainerExtension();
+
+        $bundle = new FileBundle();
+        $bundle->build($container);
+
+        $extension = $bundle->getContainerExtension();
 
         $this->assertNotNull($extension);
         $extension->load([$config], $container);

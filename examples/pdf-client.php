@@ -3,21 +3,22 @@
 require_once __DIR__.'/../vendor/autoload.php';
 
 use OneToMany\FileBundle\Contract\Exception\ExceptionInterface;
-use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
+use OneToMany\FileBundle\Pdf\Bridge\Mock\FileClient as MockFileClient;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient as PopplerFileClient;
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 /** @var non-empty-string $path */
 $path = realpath(__DIR__.'/../data/files/pages-4.pdf');
 
-$providers = new Registry([
-    new MockProvider(),
-    new PopplerProvider(),
-]);
+$registry = new Registry(new ServiceLocator([
+    'mock' => static fn () => new MockFileClient(),
+    'poppler' => static fn () => new PopplerFileClient(),
+]));
 
-$pdfClient = new PdfClient('poppler', $providers);
+$pdfClient = new PdfClient('poppler', $registry);
 
 try {
     $file = $pdfClient->files->read($path);
@@ -42,7 +43,7 @@ try {
         printf("Page #%d text size: %d bytes\n", $page->getPage(), $page->getSize());
     }
 
-    // Switch the facade to another registered provider.
+    // Switch the facade to another vendor.
     $file = $pdfClient->use('mock')->files->read($path);
 } catch (ExceptionInterface $e) {
     printf("[ERROR] %s\n", $e->getMessage());
