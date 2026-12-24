@@ -2,7 +2,9 @@
 
 ## Project overview
 
-file-bundle is a Symfony bundle ... CHANGE ME
+file-bundle is a Symfony bundle with the tools our applications use to work with files. It converts data URIs and other data into temporary files, reads EXIF data from images, reads and converts PDF files, and formats filesizes in Twig templates.
+
+This is a library used by other applications. Changes to the configuration options, command names, service IDs and tags, interfaces, public methods, enum cases, and exceptions can break them.
 
 ## Commands
 
@@ -14,6 +16,49 @@ Use the commands below to analyze the codebase before and after making changes t
 | Fix code styles              | `composer fix`  |
 | Run static analysis          | `composer stan` |
 | Run automated tests          | `composer test` |
+
+## Structure
+
+| Path                 | Purpose                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `src/FileBundle.php` | Configuration options and service definitions                            |
+| `src/DataUri`        | Decodes data into temporary files, with a console command and normalizer |
+| `src/Exif`           | Reads EXIF tags, timestamps, and GPS coordinates from images             |
+| `src/Pdf`            | Reads, rasterizes, and extracts text from PDF files                      |
+| `src/Twig`           | Twig extensions                                                          |
+| `translations`       | Messages generated from the `FileType` names                             |
+| `data/files`         | Sample files used by the tests and examples                              |
+| `examples`           | Runnable examples                                                        |
+
+### Architecture
+
+- Each directory in `src` is a module with its own contracts, exceptions, and value objects.
+- Services are not autowired or autoconfigured. Define them, their arguments, and their tags in `FileBundle::loadExtension()`. Add an alias from the interface to the service so applications can autowire it.
+- The options for a module go under its own key in the `onetomany_file` configuration, like `pdf_client`.
+
+### `DataUri`
+
+Every method in `DataDecoder` ends in `decode()`, which writes the data to a temporary file and returns a `TemporaryFile`. The file is deleted when that object is destructed unless `detach()` is called.
+
+- Add `#[\NoDiscard]` to any method in `DataDecoder` that returns a temporary file because the file is deleted if the object is not used.
+- `decode()` ignores the MIME type declared in a data URI. The type is detected from the file when `$type` is `null`, but an empty string resolves to `FileType::Other`.
+- Files with a provided or resolved name are written to their own randomly named directory, called the base, to avoid collisions. Files with a generated name do not have one.
+- Throw a `DomainException` when an argument is invalid and a `RuntimeException` when an operation fails. Catch exceptions from Symfony components and rethrow them as an exception that implements `ExceptionInterface`, with the original exception as the previous one.
+
+To add a file type:
+
+1. Add the case to `FileType`. The name and extension are derived from it.
+2. Add its MIME types to `createFromType()` and `getFormat()`.
+3. Add it to the `isAudio()`, `isBinary()`, `isDocument()`, `isImage()`, and `isText()` methods that apply, and to their `@phpstan-assert-if-true` annotations.
+4. Add an `is<Type>()` method.
+5. Add it to the data providers in `FileTypeTest` and write a test for the `is<Type>()` method.
+
+### `Pdf`
+
+`PdfClient` is a facade for the resources of the active provider. `Files` validates the arguments before it calls the provider, so a provider does not have to.
+
+- Providers implement `ProviderInterface` and live in `src/Pdf/Bridge`. Tag them with `onetomany.file.pdf_provider`.
+- `convert()` must return a generator that converts each page only when it is requested, because the pages are stored in memory.
 
 ## Code
 
@@ -31,7 +76,9 @@ We use PHPStan as our static analysis tool and aim for 100% compliance on the `m
 
 We use PHPUnit for our automated testing. We never aim for 100% test coverage, however, having unit tests for easily testable components is nice.
 
-Tests mirror the structure of `src`. Each test class has two groups: `UnitTests`, followed by the name of the module being tested, like `CommandTests`.
+Tests mirror the structure of `src`. Each test class has two groups: `UnitTests`, followed by the name of the module being tested, like `PdfTests`. Tests must never make a network request. Cast calls to `DataDecoder` methods to `(void)` when the returned object is not used, such as when expecting an exception.
+
+The tests in `PopplerProviderTest` require the Poppler command line tools and compare the hashes of the converted images, so they can fail with a different version of Poppler.
 
 ## Changelog
 

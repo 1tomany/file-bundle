@@ -13,16 +13,40 @@
         "rfc2397",
         "rfc 2397",
         "file bundle",
-        "file upload"
+        "file upload",
+        "exif",
+        "exif gps",
+        "exif reader",
+        "filesize",
+        "ocr",
+        "pdf",
+        "pdf to image",
+        "pdf to text",
+        "poppler",
+        "symfony",
+        "twig"
     ],
     "require": {
         "php": ">=8.5",
+        "ext-bcmath": "*",
+        "ext-ctype": "*",
+        "ext-exif": "*",
+        "ext-fileinfo": "*",
+        "ext-mbstring": "*",
         "symfony/config": "^8.2",
+        "symfony/console": "^8.2",
         "symfony/dependency-injection": "^8.2",
-        "symfony/http-kernel": "^8.2"
+        "symfony/filesystem": "^8.2",
+        "symfony/http-foundation": "^8.2",
+        "symfony/http-kernel": "^8.2",
+        "symfony/process": "^8.2",
+        "symfony/serializer": "^8.2",
+        "twig/twig": "^3.0|^4.0"
     },
     "require-dev": {
+        "ext-gd": "*",
         "friendsofphp/php-cs-fixer": "^3.95",
+        "mikey179/vfsstream": "^1.6",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4"
     },
