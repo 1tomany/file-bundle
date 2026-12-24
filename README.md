@@ -423,15 +423,15 @@ Converts a number of bytes to a human readable string. This filter requires the 
 
 ## Error Handling
 
-Each feature has its own exceptions that implement a common interface:
+All exceptions thrown by this bundle implement `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`:
 
-| Feature   | Interface                                                            |
-| --------- | -------------------------------------------------------------------- |
-| Data URIs | `OneToMany\FileBundle\DataUri\Contract\Exception\ExceptionInterface` |
-| EXIF data | `OneToMany\FileBundle\Exif\Contract\Exception\ExceptionInterface`    |
-| PDF files | `OneToMany\FileBundle\Pdf\Contract\Exception\ExceptionInterface`     |
+- `OneToMany\FileBundle\Exception\DomainException` is thrown when an argument is invalid
+- `OneToMany\FileBundle\Exception\InvalidArgumentException` is thrown when an image cannot be read or has invalid GPS coordinates
+- `OneToMany\FileBundle\Exception\LogicException` is thrown when an EXIF list or map is converted to a float
+- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file or converting a PDF
+- `OneToMany\FileBundle\Pdf\Exception\RangeException` is thrown when the resolution to convert a PDF is out of range
 
-The `DataDecoder` and `TemporaryFile` classes throw a `OneToMany\FileBundle\DataUri\Exception\DomainException` when an argument is invalid, and a `OneToMany\FileBundle\DataUri\Exception\RuntimeException` when reading, writing, or deleting a file fails.
+The original exception, if there is one, is available from the `getPrevious()` method.
 
 ## Usage Without Symfony
 

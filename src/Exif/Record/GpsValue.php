@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Exif\Record;
 
-use OneToMany\FileBundle\Exif\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 
 use function bcdiv;
 use function floor;

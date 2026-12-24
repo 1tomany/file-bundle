@@ -2,10 +2,10 @@
 
 require_once __DIR__.'/../vendor/autoload.php';
 
+use OneToMany\FileBundle\Contract\Exception\ExceptionInterface;
 use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
 use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
-use OneToMany\FileBundle\Pdf\Contract\Exception\ExceptionInterface as PdfExceptionInterface;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 
@@ -44,6 +44,6 @@ try {
 
     // Switch the facade to another registered provider.
     $file = $pdfClient->use('mock')->files->read($path);
-} catch (PdfExceptionInterface $e) {
+} catch (ExceptionInterface $e) {
     printf("[ERROR] %s\n", $e->getMessage());
 }

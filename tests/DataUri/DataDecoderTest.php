@@ -4,8 +4,8 @@ namespace OneToMany\FileBundle\Tests\DataUri;
 
 use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\DataDecoder;
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
-use OneToMany\FileBundle\DataUri\Exception\RuntimeException;
+use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\RuntimeException;
 use org\bovigo\vfs\vfsStream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -122,6 +122,14 @@ final class DataDecoderTest extends TestCase
         $filesystem->expects($this->once())->method('copy')->willThrowException(new IOException('Error'));
 
         (void) new DataDecoder($filesystem)->decode(__DIR__.'/../../data/files/github-links.pdf');
+    }
+
+    public function testDecodingDataRequiresPathToNotBeTooLong(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Writing the contents of the stream to the file (.+) failed.$/');
+
+        (void) new DataDecoder()->decode('data:,Test', name: str_repeat('a', PHP_MAXPATHLEN));
     }
 
     public function testDecodingDataCanSetName(): void

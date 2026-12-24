@@ -2,10 +2,10 @@
 
 namespace OneToMany\FileBundle\Exif\Reader;
 
-use OneToMany\FileBundle\Exif\Contract\Exception\ExceptionInterface as ExifExceptionInterface;
+use OneToMany\FileBundle\Contract\Exception\ExceptionInterface;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exif\Contract\Reader\ExifReaderInterface;
 use OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface;
-use OneToMany\FileBundle\Exif\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exif\Record\ExifMap;
 use OneToMany\FileBundle\Exif\Record\ExifValue;
 
@@ -60,7 +60,7 @@ class ExifTagReader implements ExifTagReaderInterface
     {
         try {
             return $this->read($path);
-        } catch (ExifExceptionInterface) {
+        } catch (ExceptionInterface) {
         }
 
         return new ExifMap([]);

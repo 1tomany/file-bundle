@@ -2,11 +2,11 @@
 
 namespace OneToMany\FileBundle\DataUri\Record;
 
+use OneToMany\FileBundle\Contract\Exception\ExceptionInterface;
 use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
-use OneToMany\FileBundle\DataUri\Contract\Exception\ExceptionInterface as DataUriExceptionInterface;
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
-use OneToMany\FileBundle\DataUri\Exception\RuntimeException;
+use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Path;
 
 use function array_push;
@@ -252,7 +252,7 @@ class TemporaryFile implements TemporaryFileInterface
     {
         try {
             return base64_encode($this->read());
-        } catch (DataUriExceptionInterface $e) {
+        } catch (ExceptionInterface $e) {
             throw new RuntimeException(sprintf('Encoding the file "%s" as a base64 formatted string failed.', $this->getPath()), previous: $e);
         }
     }
@@ -265,7 +265,7 @@ class TemporaryFile implements TemporaryFileInterface
     {
         try {
             return sprintf('data:%s;base64,%s', $this->getFormat(), $this->toBase64());
-        } catch (DataUriExceptionInterface $e) {
+        } catch (ExceptionInterface $e) {
             throw new RuntimeException(sprintf('Encoding the file "%s" as a data URI failed.', $this->getPath()), previous: $e);
         }
     }

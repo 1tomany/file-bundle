@@ -2,8 +2,8 @@
 
 namespace OneToMany\FileBundle\Tests\DataUri\Helper;
 
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
 use OneToMany\FileBundle\DataUri\Helper\FilenameHelper;
+use OneToMany\FileBundle\Exception\DomainException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;

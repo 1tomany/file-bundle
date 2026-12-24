@@ -2,6 +2,7 @@
 
 namespace OneToMany\FileBundle\Twig;
 
+use OneToMany\FileBundle\Exception\RuntimeException;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
@@ -18,13 +19,16 @@ final class FilesizeExtension extends AbstractExtension
     public function __construct()
     {
         if (!extension_loaded('bcmath')) {
-            throw new \RuntimeException('This Twig filter requires that PHP be compiled with the "bcmath" extension.');
+            throw new RuntimeException('This Twig filter requires that PHP be compiled with the "bcmath" extension.');
         }
     }
 
     /**
+     * @see Twig\Extension\ExtensionInterface
+     *
      * @return list<TwigFilter>
      */
+    #[\Override]
     public function getFilters(): array
     {
         return [

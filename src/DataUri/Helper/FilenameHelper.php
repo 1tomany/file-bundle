@@ -2,8 +2,8 @@
 
 namespace OneToMany\FileBundle\DataUri\Helper;
 
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
-use OneToMany\FileBundle\DataUri\Exception\RuntimeException;
+use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\RuntimeException;
 use Random\RandomError;
 use Random\RandomException;
 use Random\Randomizer;

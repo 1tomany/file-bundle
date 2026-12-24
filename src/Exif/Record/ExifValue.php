@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Exif\Record;
 
-use OneToMany\FileBundle\Exif\Exception\LogicException;
+use OneToMany\FileBundle\Exception\LogicException;
 
 use function array_is_list;
 use function explode;

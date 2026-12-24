@@ -4,6 +4,7 @@ namespace OneToMany\FileBundle\Pdf\Contract\Resource;
 
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Pdf\Exception\DomainException;
+use OneToMany\FileBundle\Pdf\Exception\RangeException;
 use OneToMany\FileBundle\Pdf\Resource\File\File;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
 
@@ -25,7 +26,7 @@ interface FilesInterface
      * @throws DomainException when the first page is less than 1
      * @throws DomainException when the last page is less than 1
      * @throws DomainException when the last page is less than the first page
-     * @throws \RangeException when the resolution is outside the minimum and maximum bounds
+     * @throws RangeException when the resolution is outside the minimum and maximum bounds
      */
     public function convert(
         string $path,

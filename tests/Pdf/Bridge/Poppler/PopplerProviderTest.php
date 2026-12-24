@@ -65,6 +65,15 @@ final class PopplerProviderTest extends TestCase
         new PopplerProvider()->read(__FILE__);
     }
 
+    public function testReadingRequiresProcessToStart(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Reading the file "a+" failed.$/');
+
+        // Exceeds the maximum size of the arguments on all platforms
+        new PopplerProvider()->read(str_repeat('a', 8 * 1024 * 1024));
+    }
+
     #[DataProvider('providerPathAndPageCount')]
     public function testReadingFile(
         string $path,

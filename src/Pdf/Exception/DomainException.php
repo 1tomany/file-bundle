@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Pdf\Exception;
 
-use OneToMany\FileBundle\Pdf\Contract\Exception\ExceptionInterface;
+use OneToMany\FileBundle\Exception\DomainException as BaseDomainException;
 
 use function is_file;
 use function is_readable;
@@ -10,7 +10,7 @@ use function sprintf;
 use function strtolower;
 use function trim;
 
-class DomainException extends \DomainException implements ExceptionInterface
+class DomainException extends BaseDomainException
 {
     /**
      * @return non-empty-lowercase-string

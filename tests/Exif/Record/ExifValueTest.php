@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Tests\Exif\Record;
 
-use OneToMany\FileBundle\Exif\Exception\LogicException;
+use OneToMany\FileBundle\Exception\LogicException;
 use OneToMany\FileBundle\Exif\Record\ExifValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;

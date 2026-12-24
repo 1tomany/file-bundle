@@ -3,7 +3,7 @@
 namespace OneToMany\FileBundle\DataUri\Contract\Record;
 
 use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
-use OneToMany\FileBundle\DataUri\Exception\RuntimeException;
+use OneToMany\FileBundle\Exception\RuntimeException;
 
 interface TemporaryFileInterface extends \Stringable
 {

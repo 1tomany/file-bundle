@@ -2,14 +2,14 @@
 
 namespace OneToMany\FileBundle\Pdf\Exception;
 
-use OneToMany\FileBundle\Pdf\Contract\Exception\ExceptionInterface;
+use OneToMany\FileBundle\Exception\RuntimeException as BaseRuntimeException;
 
 use function explode;
 use function rtrim;
 use function sprintf;
 use function trim;
 
-class RuntimeException extends \RuntimeException implements ExceptionInterface
+class RuntimeException extends BaseRuntimeException
 {
     public static function binaryProcessFailed(
         string $message,

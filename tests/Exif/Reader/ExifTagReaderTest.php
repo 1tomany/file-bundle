@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Tests\Exif\Reader;
 
-use OneToMany\FileBundle\Exif\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exif\Reader\ExifTagReader;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;

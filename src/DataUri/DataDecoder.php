@@ -4,10 +4,10 @@ namespace OneToMany\FileBundle\DataUri;
 
 use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
-use OneToMany\FileBundle\DataUri\Exception\RuntimeException;
 use OneToMany\FileBundle\DataUri\Helper\FilenameHelper;
 use OneToMany\FileBundle\DataUri\Record\TemporaryFile;
+use OneToMany\FileBundle\Exception\DomainException;
+use OneToMany\FileBundle\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
@@ -186,9 +186,7 @@ final class DataDecoder
                 // Write the contents of the stream to a temporary file
                 $this->filesystem->dumpFile($tempPath, $contents);
             } catch (FilesystemExceptionInterface $e) {
-                if ($this->filesystem->exists($tempPath)) {
-                    $this->rollback($tempPath, $fileBase);
-                }
+                $this->rollback($tempPath, $fileBase);
 
                 throw new RuntimeException(sprintf('Writing the contents of the stream to the file "%s" failed.', $tempPath), previous: $e);
             } finally {

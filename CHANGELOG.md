@@ -4,7 +4,7 @@
 
 This is the first release. It requires PHP 8.5 and Symfony 8.2.
 
-It merges the following packages into a single bundle. Each one has its own namespace, and everything below that namespace has the same structure as before:
+It merges the following packages into a single bundle. Each one has its own namespace, and everything below that namespace, other than the exceptions, has the same structure as before:
 
 | Package                 | Old namespace         | New namespace                  |
 | ----------------------- | --------------------- | ------------------------------ |
@@ -17,6 +17,8 @@ To migrate an application from these packages:
 
 - Remove the old packages with Composer and require `1tomany/file-bundle`
 - Replace the old namespaces in your application with the new ones
+- Replace the `ExceptionInterface` of each package with `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`. All exceptions thrown by the bundle implement it.
+- Replace the `OneToMany\DataUri\Exception` and `OneToMany\ExifTools\Exception` namespaces with `OneToMany\FileBundle\Exception`
 - Replace `OneToMany\DataUri\DataUriBundle` and `OneToMany\PdfPack\PdfPackBundle` with `OneToMany\FileBundle\FileBundle` in `config/bundles.php`
 - Move the `onetomany_pdfpack` options in `config/packages/onetomany_pdfpack.yaml` to `onetomany_file.pdf_client` in `config/packages/onetomany_file.yaml`:
 
@@ -35,4 +37,8 @@ To migrate an application from these packages:
 - Remove any service definitions for the EXIF classes. `OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface` can now be autowired.
 - Rename the `onetomany.pdfpack.provider` tag to `onetomany.file.pdf_provider` if you tag a PDF provider yourself
 
-It also fixes `ExifValue::toFloat()` returning `null` instead of `0.0` for the string `0`.
+It also fixes the following bugs:
+
+- `ExifValue::toFloat()` returned `null` instead of `0.0` for the string `0`
+- `DataDecoder::decode()` threw a Symfony exception when the path of the temporary file was too long
+- `PopplerProvider` threw a Symfony exception when a process could not be started

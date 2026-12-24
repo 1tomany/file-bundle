@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Tests\Exif\Record;
 
-use OneToMany\FileBundle\Exif\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exif\Record\ExifMap;
 use OneToMany\FileBundle\Exif\Record\ExifValue;
 use OneToMany\FileBundle\Exif\Record\GpsValue;

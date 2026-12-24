@@ -3,8 +3,8 @@
 namespace OneToMany\FileBundle\Tests\DataUri\Serializer;
 
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
 use OneToMany\FileBundle\DataUri\Serializer\TemporaryFileNormalizer;
+use OneToMany\FileBundle\Exception\DomainException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\File;

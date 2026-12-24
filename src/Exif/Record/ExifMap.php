@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Exif\Record;
 
-use OneToMany\FileBundle\Exif\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 
 use function array_combine;
 use function array_key_exists;

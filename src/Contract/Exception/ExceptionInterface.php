@@ -1,6 +1,6 @@
 <?php
 
-namespace OneToMany\FileBundle\DataUri\Contract\Exception;
+namespace OneToMany\FileBundle\Contract\Exception;
 
 interface ExceptionInterface extends \Throwable
 {

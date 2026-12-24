@@ -4,7 +4,7 @@ namespace OneToMany\FileBundle\DataUri\Serializer;
 
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\DataUri\DataDecoder;
-use OneToMany\FileBundle\DataUri\Exception\DomainException;
+use OneToMany\FileBundle\Exception\DomainException;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
