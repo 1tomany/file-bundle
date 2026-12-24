@@ -12,6 +12,7 @@ use Symfony\Component\Filesystem\Path;
 use function array_push;
 use function file_exists;
 use function file_get_contents;
+use function filesize;
 use function hash_file;
 use function implode;
 use function is_dir;
@@ -122,6 +123,21 @@ class TemporaryFile implements TemporaryFileInterface
     public function __toString(): string
     {
         return $this->getPath();
+    }
+
+    public static function fromPath(
+        string $path,
+        ?string $base = null,
+        ?string $name = null,
+        bool $isManaged = true,
+    ): self {
+        $name ??= basename($path);
+
+        if (false === $size = @filesize($path)) {
+            throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
+        }
+
+        return new TemporaryFile($path, $base, $name, $size, FileType::createFromPath($path), $isManaged);
     }
 
     /**

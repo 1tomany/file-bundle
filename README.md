@@ -1,6 +1,6 @@
 # File Bundle for Symfony
 
-This bundle makes it easy to work with local and remote files in Symfony applications. It allows you to easily manage base64 encoded data URI's defined in [RFC 2397](https://www.rfc-editor.org/rfc/rfc2397.html), to parse and extract EXIF data from JPEG and TIFF images, to rasterize PDF documents as images, and to extract text from PDF documents.
+This bundle makes it easy to work with local and remote files in Symfony applications. It allows you to easily manage base64 encoded data URI's defined in [RFC 2397](https://www.rfc-editor.org/rfc/rfc2397.html), to parse and extract EXIF data from JPEG and TIFF images, to rasterize PDF documents as images, to extract text from PDF documents, and to upload and download files with remote storage services like Amazon S3 and Cloudflare R2.
 
 ## Installation
 
@@ -47,6 +47,35 @@ onetomany_file:
             pdfinfo_executable: 'pdfinfo'
             pdftoppm_executable: 'pdftoppm'
             pdftotext_executable: 'pdftotext'
+
+    storage_client:
+        enabled: false
+        vendor: ~
+        bucket: '@@not-a-real-bucket'
+        custom_url: ~
+        signed_url_lifetime: 3600
+
+        amazon_client:
+            bucket: ~
+            custom_url: ~
+            signed_url_lifetime: ~
+            version: 'latest'
+            region: 'us-east-1'
+            endpoint: ~
+            use_path_style_endpoint: false
+            credentials:
+                key: ~
+                secret: ~
+                token: ~
+            retries: 3
+            http:
+                connect_timeout: ~
+                timeout: ~
+
+        mock_client:
+            bucket: ~
+            custom_url: ~
+            signed_url_lifetime: ~
 ```
 
 #### `onetomany_file.pdf_client.vendor`
@@ -61,6 +90,31 @@ You can also [add your own vendor](#adding-a-vendor).
 #### `onetomany_file.pdf_client.poppler_client`
 
 The names or paths of the `pdfinfo`, `pdftoppm`, and `pdftotext` executables. Use an absolute path if an executable is not located in your `$PATH`.
+
+#### `onetomany_file.storage_client.enabled`
+
+Registers the [storage](#storage) services. It is `false` by default, and `true` if any other option in the `storage_client` section is configured.
+
+#### `onetomany_file.storage_client.vendor`
+
+The storage vendor to use, which is required when storage is enabled. Possible values are:
+
+- `amazon` Amazon S3 compatible client
+- `mock` A mock client for testing
+
+You can also [add your own vendor](#adding-a-storage-vendor).
+
+#### `onetomany_file.storage_client.bucket`
+
+The bucket where files will be uploaded. The `bucket`, `custom_url`, and `signed_url_lifetime` options can also be set for each client.
+
+#### `onetomany_file.storage_client.custom_url`
+
+The URL used to reference an uploaded file instead of the canonical URL of the storage service, like an Amazon CloudFront or public Cloudflare R2 bucket domain. For example, if it is `https://files.app-cdn.com`, the URL of a file with the key `users/10/files/avatar.png` is `https://files.app-cdn.com/users/10/files/avatar.png`.
+
+#### `onetomany_file.storage_client.signed_url_lifetime`
+
+The default number of seconds a [signed URL](#signing-urls) is valid, from 1 to 604800 (seven days).
 
 ## Data URIs
 
@@ -396,6 +450,218 @@ onetomany_file:
 
 If your service isn't autoconfigured, tag it with `onetomany.file.pdf_file_client` and set the `vendor` attribute to the name of the vendor.
 
+## Storage
+
+Upload, download, and delete files with a remote storage service, and sign their URLs. Amazon S3 and S3 compatible services like Cloudflare R2 are supported with a small client built on the [Symfony HttpClient component](https://symfony.com/doc/current/http_client.html), so the AWS SDK is not required.
+
+Any mention of Amazon S3 or AWS assumes you're using Amazon S3 itself or a compatible service.
+
+### Enabling storage
+
+Storage is disabled by default and is enabled when the `onetomany_file.storage_client` section is configured. The `vendor` option is required:
+
+```yaml
+onetomany_file:
+    storage_client:
+        vendor: 'amazon'
+        bucket: 'storage-bucket'
+
+        amazon_client:
+            region: 'us-east-1'
+            credentials:
+                key: '%env(AWS_KEY)%'
+                secret: '%env(AWS_SECRET)%'
+
+when@test:
+    onetomany_file:
+        storage_client:
+            vendor: 'mock'
+```
+
+To disable it again, set either `storage_client` or `storage_client.enabled` to `false`. None of the storage services are registered when it is disabled, so injecting the storage client fails when the container is compiled.
+
+### Configuring Amazon S3
+
+The options in the `amazon_client` section have the same names and format as the ones in the `aws` section used by the `aws/aws-sdk-php-symfony` package:
+
+| Option                    | Default     | Description                                                               |
+| ------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `version`                 | `latest`    | Only exists for compatibility and has no effect                           |
+| `region`                  | `us-east-1` | The region of the bucket                                                  |
+| `endpoint`                |             | The URL of an S3 compatible provider                                      |
+| `use_path_style_endpoint` | `false`     | Add the bucket to the path of the URL instead of the host                 |
+| `credentials.key`         |             | The access key ID                                                         |
+| `credentials.secret`      |             | The secret access key                                                     |
+| `credentials.token`       |             | The session token, only required with temporary credentials               |
+| `retries`                 | `3`         | How many times to retry a request that fails because of a temporary error |
+| `http.connect_timeout`    |             | The number of seconds to wait to connect                                  |
+| `http.timeout`            |             | The number of seconds a request can take, including sending the file      |
+
+The credentials must be configured explicitly. Unlike the AWS SDK, they are not found automatically from a shared credentials file, or an IAM role attached to an EC2 instance, ECS task, or EKS pod.
+
+I highly recommend taking advantage of [Symfony secrets](https://symfony.com/doc/current/configuration/secrets.html) to store encrypted values of the `AWS_KEY` and `AWS_SECRET` environment variables.
+
+Requests are sent with the `http_client` service if your application has one, so any default options you've configured for it, like a proxy, are used. Set `retries` to `0` if it already retries failed requests.
+
+The regions in China have a different domain and require the `endpoint` option, for example, `https://s3.cn-north-1.amazonaws.com.cn`.
+
+### Configuring Cloudflare R2
+
+The Cloudflare R2 service is an Amazon S3 compatible provider. Change the region to `auto` and set the endpoint:
+
+```yaml
+onetomany_file:
+    storage_client:
+        vendor: 'amazon'
+        bucket: 'storage-bucket'
+
+        amazon_client:
+            region: auto
+            endpoint: 'https://<account_id>.r2.cloudflarestorage.com'
+            credentials:
+                key: '%env(AWS_KEY)%'
+                secret: '%env(AWS_SECRET)%'
+```
+
+Replace `<account_id>` with the account ID found in the Cloudflare R2 dashboard; it's usually a 32 character hexadecimal string like `45242ae44b7b9f01930a43d617f9f7a8`.
+
+Cloudflare R2 does not support making individual files public or private. Use a public bucket and the `custom_url` option for public files, and a private bucket with [signed URLs](#signing-urls) for private files.
+
+### Configuring other providers
+
+Most self-hosted providers, like MinIO, don't have a subdomain for each bucket and require the `use_path_style_endpoint` option:
+
+```yaml
+onetomany_file:
+    storage_client:
+        vendor: 'amazon'
+
+        amazon_client:
+            endpoint: 'http://localhost:9000'
+            use_path_style_endpoint: true
+```
+
+### Uploading files
+
+Inject `OneToMany\FileBundle\Storage\Contract\StorageClientInterface` into any service. The first argument is either a temporary file or the path of a local file:
+
+```php
+<?php
+
+namespace App\File\Action\Handler;
+
+use OneToMany\FileBundle\DataUri\DataDecoder;
+use OneToMany\FileBundle\Storage\Contract\StorageClientInterface;
+
+final readonly class UploadFileHandler
+{
+    public function __construct(
+        private DataDecoder $dataDecoder,
+        private StorageClientInterface $storageClient,
+    ) {
+    }
+
+    public function __invoke(string $data): string
+    {
+        $file = $this->dataDecoder->decode($data);
+
+        return $this->storageClient->files->upload($file, $file->getKey())->getUrl();
+    }
+}
+```
+
+The `upload()` method has the following arguments:
+
+| Argument                               | Description                                                          |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| `string\|TemporaryFileInterface $file` | The temporary file, or the path of the local file                    |
+| `string $remoteKey`                    | The key of the uploaded file                                         |
+| `?string $mimeType = null`             | The MIME type of the uploaded file. Resolved if empty.               |
+| `bool $isPublic = true`                | Determines if anyone can access the file, or if it needs a signature |
+
+If `$mimeType` is empty, the MIME type of the temporary file is used. If that is unknown, or `$file` is a path, it is guessed from the contents of the file. Some text formats, like CSS, CSV, and Markdown, are detected as `text/plain`, so provide the type to the `DataDecoder` or the `upload()` method when it matters.
+
+Use the `uploadPublic()` and `uploadPrivate()` methods to be explicit:
+
+```php
+$this->storageClient->files->uploadPublic($file, $remoteKey);
+$this->storageClient->files->uploadPrivate($file, $remoteKey);
+```
+
+The URL of a private file is permanent, but can't be accessed without a signature. Store the remote key and [sign the URL](#signing-urls) each time it's needed.
+
+### Signing URLs
+
+Create a temporary URL that gives anyone who has it access to a private file:
+
+```php
+// Uses the `signed_url_lifetime` option
+$response = $this->storageClient->files->signUrl($remoteKey);
+
+// Valid for five minutes
+$response = $this->storageClient->files->signUrl($remoteKey, 300);
+
+// https://storage-bucket.s3.amazonaws.com/users/10/files/avatar.png?X-Amz-Algorithm=...
+$response->getUrl();
+```
+
+The lifetime can't be longer than seven days. A URL signed with temporary credentials also stops working when the credentials expire.
+
+Signing a URL doesn't make a network request, so it doesn't verify the file exists. The `custom_url` option is not used because the signature is only valid for the host of the storage service.
+
+### Downloading files
+
+The `download()` method returns a [temporary file](#temporary-files) named after the remote key:
+
+```php
+$file = $this->storageClient->files->download('users/10/files/avatar.png');
+
+echo $file->getName(); // avatar.png
+echo $file->getPath(); // /tmp/__onetomany__storage_1a2b3c4d.png
+```
+
+The file is deleted when `$file` is destructed. Provide a directory and call `detach()` to keep it:
+
+```php
+$path = $this->storageClient->files->download($remoteKey, '/path/to/directory')->detach()->getPath();
+```
+
+The system temporary directory is used if the directory is empty, does not exist, or is not writable. The type is [detected](#type-detection) from the contents of the file.
+
+The mock client does not support downloading files and will throw an exception.
+
+### Deleting files
+
+```php
+$response = $this->storageClient->files->delete($remoteKey);
+
+// users/10/files/avatar.png
+$response->getKey();
+```
+
+### Adding a storage vendor
+
+Create a class that extends the `OneToMany\FileBundle\Storage\Bridge\AbstractFileClient` class, or implements the `OneToMany\FileBundle\Storage\Contract\Client\FileClientInterface` interface, and use the `#[AsTaggedItem]` attribute to name the vendor:
+
+```php
+<?php
+
+namespace App\Storage;
+
+use OneToMany\FileBundle\Storage\Bridge\AbstractFileClient;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+
+#[AsTaggedItem('dropbox')]
+final readonly class DropboxFileClient extends AbstractFileClient
+{
+    // Implement the methods to satisfy the interface
+}
+```
+
+Next, set the `onetomany_file.storage_client.vendor` option to the name of the vendor. The constructor of `AbstractFileClient` requires a bucket, so configure the `$bucket` argument of your service.
+
+If your service isn't autoconfigured, tag it with `onetomany.file.storage_file_client` and set the `vendor` attribute to the name of the vendor.
+
 ## Twig filters
 
 ### `filesize`
@@ -414,9 +680,9 @@ Converts a number of bytes to a human readable string. The filter is registered 
 
 All exceptions thrown by this bundle implement `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`:
 
-- `OneToMany\FileBundle\Exception\InvalidArgumentException` is thrown when an argument is invalid, or when an image cannot be read or has invalid GPS coordinates
+- `OneToMany\FileBundle\Exception\InvalidArgumentException` is thrown when an argument is invalid, when an image cannot be read or has invalid GPS coordinates, or when the storage credentials are missing
 - `OneToMany\FileBundle\Exception\LogicException` is thrown when an EXIF list or map is converted to a float
-- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file, converting a PDF, or finding a Poppler executable
+- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file, converting a PDF, finding a Poppler executable, or uploading a file
 
 The original exception, if there is one, is available from the `getPrevious()` method.
 
