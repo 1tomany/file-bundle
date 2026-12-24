@@ -2,9 +2,7 @@
 
 ## Project overview
 
-file-bundle is a Symfony bundle with the boilerplate code shared by our SaaS applications. It generates the files to build and deploy a project, logs exceptions and renders them as HTML pages, renders MJML emails as Twig templates, and has traits for Doctrine entities.
-
-This is a library used by other applications. Changes to the configuration options, command names and options, entity traits, and exceptions can break them. The generated files also depend on this bundle: `ExceptionListener` extends `AbstractExceptionListener`. Applications keep their copy of these files when they upgrade, so changing a template does not fix them until they run `make:saas-project --force`.
+file-bundle is a Symfony bundle ... CHANGE ME
 
 ## Commands
 

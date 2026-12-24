@@ -1,12 +1,25 @@
 {
     "name": "1tomany/file-bundle",
-    "description": "Symfony bundle for managing files applications",
+    "description": "Symfony bundle for managing files",
     "license": "MIT",
     "type": "symfony-bundle",
     "minimum-stability": "stable",
     "prefer-stable": true,
+    "keywords": [
+        "datauri",
+        "data uri",
+        "data-uri",
+        "2397",
+        "rfc2397",
+        "rfc 2397",
+        "file bundle",
+        "file upload"
+    ],
     "require": {
-        "php": ">=8.5"
+        "php": ">=8.5",
+        "symfony/config": "^8.2",
+        "symfony/dependency-injection": "^8.2",
+        "symfony/http-kernel": "^8.2"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",
