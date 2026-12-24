@@ -20,7 +20,7 @@ To migrate an application from these packages:
 - Replace the `ExceptionInterface` of each package with `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`. All exceptions thrown by the bundle implement it.
 - Replace the `OneToMany\DataUri\Exception` and `OneToMany\ExifTools\Exception` namespaces with `OneToMany\FileBundle\Exception`
 - Replace `OneToMany\DataUri\Exception\DomainException`, `OneToMany\PdfPack\Exception\DomainException`, and `OneToMany\PdfPack\Exception\RangeException` with `OneToMany\FileBundle\Exception\InvalidArgumentException`. It does not extend `\DomainException` or `\RangeException`, so update any code that catches those.
-- Catch `OneToMany\FileBundle\Pdf\Exception\RuntimeException` instead of a `DomainException` when a Poppler binary cannot be found
+- Catch `OneToMany\FileBundle\Pdf\Exception\RuntimeException` instead of a `DomainException` when a Poppler executable cannot be found
 - Replace `OneToMany\DataUri\DataUriBundle` and `OneToMany\PdfPack\PdfPackBundle` with `OneToMany\FileBundle\FileBundle` in `config/bundles.php`
 - Move the `onetomany_pdfpack` options in `config/packages/onetomany_pdfpack.yaml` to `onetomany_file.pdf_client` in `config/packages/onetomany_file.yaml`:
 
@@ -30,11 +30,13 @@ To migrate an application from these packages:
             vendor: 'poppler'
 
             poppler_client:
-                pdfinfo_binary: 'pdfinfo'
-                pdftoppm_binary: 'pdftoppm'
-                pdftotext_binary: 'pdftotext'
+                pdfinfo_executable: 'pdfinfo'
+                pdftoppm_executable: 'pdftoppm'
+                pdftotext_executable: 'pdftotext'
     ```
 
+- Rename the `pdfinfo_binary`, `pdftoppm_binary`, and `pdftotext_binary` options to `pdfinfo_executable`, `pdftoppm_executable`, and `pdftotext_executable`, as shown above
+- Replace `RuntimeException::binaryProcessFailed()` with `RuntimeException::executableProcessFailed()`, and rename the `$pdfInfoBinary`, `$pdfToPpmBinary`, and `$pdfToTextBinary` arguments of the Poppler client to `$pdfInfoExecutable`, `$pdfToPpmExecutable`, and `$pdfToTextExecutable`
 - Remove the `OneToMany\Twig\FilesizeExtension` service definition. The bundle registers the extension.
 - Remove any service definitions for the EXIF classes. `OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface` can now be autowired.
 - PDF providers are now called vendors:

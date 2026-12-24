@@ -11,7 +11,7 @@ use function trim;
 
 class RuntimeException extends BaseRuntimeException
 {
-    public static function binaryProcessFailed(
+    public static function executableProcessFailed(
         string $message,
         ?string $error = null,
         ?\Throwable $previous = null,
@@ -27,7 +27,7 @@ class RuntimeException extends BaseRuntimeException
         ?string $error = null,
         ?\Throwable $previous = null,
     ): self {
-        return self::binaryProcessFailed(sprintf('Converting page %d of the file "%s" failed.', $page, $path), $error, $previous);
+        return self::executableProcessFailed(sprintf('Converting page %d of the file "%s" failed.', $page, $path), $error, $previous);
     }
 
     public static function readingPdfFailed(
@@ -35,6 +35,6 @@ class RuntimeException extends BaseRuntimeException
         ?string $error = null,
         ?\Throwable $previous = null,
     ): self {
-        return self::binaryProcessFailed(sprintf('Reading the file "%s" failed.', $path), $error, $previous);
+        return self::executableProcessFailed(sprintf('Reading the file "%s" failed.', $path), $error, $previous);
     }
 }

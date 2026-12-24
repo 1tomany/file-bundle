@@ -67,9 +67,9 @@ onetomany_file:
         vendor: 'poppler'
 
         poppler_client:
-            pdfinfo_binary: 'pdfinfo'
-            pdftoppm_binary: 'pdftoppm'
-            pdftotext_binary: 'pdftotext'
+            pdfinfo_executable: 'pdfinfo'
+            pdftoppm_executable: 'pdftoppm'
+            pdftotext_executable: 'pdftotext'
 ```
 
 #### `onetomany_file.pdf_client.vendor`
@@ -83,11 +83,13 @@ You can also [add your own vendor](#adding-a-vendor).
 
 #### `onetomany_file.pdf_client.poppler_client`
 
-The names or paths of the `pdfinfo`, `pdftoppm`, and `pdftotext` binaries. Use an absolute path if a binary is not located in your `$PATH`.
+The names or paths of the `pdfinfo`, `pdftoppm`, and `pdftotext` executables. Use an absolute path if an executable is not located in your `$PATH`.
 
 ## Data URIs
 
 ```php
+<?php
+
 use OneToMany\FileBundle\DataUri\DataDecoder;
 
 $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: 'hello.txt');
@@ -144,6 +146,8 @@ When `$type` is `null`, the type is detected with the `mime_content_type()` func
 Provide `$type` when a more specific type is needed. For example, `mime_content_type()` may return `text/plain` for Markdown or CSV files:
 
 ```php
+<?php
+
 use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 
 $file = $dataDecoder->decode('/path/to/notes', FileType::Markdown);
@@ -270,11 +274,13 @@ php bin/console data-uri:encode-file /path/to/file.png
 Inject `OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface` to read the EXIF data from JPEG and TIFF files:
 
 ```php
+<?php
+
 // $exifTags is an ExifMap object
 $exifTags = $this->exifTagReader->read('/path/to/photo.jpeg');
 
-var_dump($exifTags->has('FileName')); // bool(true)
-var_dump($exifTags->get('FileName')->value()); // string(10) "photo.jpeg"
+echo $exifTags->has('FileName') ? 'Yes' : 'No'; // Yes
+echo $exifTags->get('FileName')->value();       // photo.jpeg
 
 // Iterate over the tags
 foreach ($exifTags as $tag => $value) {
@@ -319,7 +325,7 @@ Inject `OneToMany\FileBundle\Pdf\Contract\PdfClientInterface` to:
 
 ### Installing Poppler
 
-The default vendor uses the [Symfony Process Component](https://symfony.com/doc/current/components/process.html) to run the [Poppler](https://poppler.freedesktop.org/) command line tools. Ensure the `pdfinfo`, `pdftoppm`, and `pdftotext` binaries are installed.
+The default vendor uses the [Symfony Process Component](https://symfony.com/doc/current/components/process.html) to run the [Poppler](https://poppler.freedesktop.org/) command line tools. Ensure the `pdfinfo`, `pdftoppm`, and `pdftotext` executables are installed.
 
 macOS:
 
@@ -336,6 +342,8 @@ apt-get install poppler-utils
 ### Reading and Converting Files
 
 ```php
+<?php
+
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 
 $pdf = $this->pdfClient->files->read('/path/to/file.pdf');
@@ -344,7 +352,7 @@ echo $pdf->pageCount;
 
 // Rasterize each page to a 150 DPI PNG
 foreach ($this->pdfClient->files->convert($pdf->path, outputType: OutputType::Png, resolution: 150) as $page) {
-    file_put_contents($page->getName(), $page->data);
+    file_put_contents("/tmp/{$page->getName()}", $page->data);
 }
 
 // Extract the text from pages 2 through 4
@@ -431,7 +439,7 @@ All exceptions thrown by this bundle implement `OneToMany\FileBundle\Contract\Ex
 
 - `OneToMany\FileBundle\Exception\InvalidArgumentException` is thrown when an argument is invalid, or when an image cannot be read or has invalid GPS coordinates
 - `OneToMany\FileBundle\Exception\LogicException` is thrown when an EXIF list or map is converted to a float
-- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file, converting a PDF, or finding a Poppler binary
+- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file, converting a PDF, or finding a Poppler executable
 
 The original exception, if there is one, is available from the `getPrevious()` method.
 
@@ -450,10 +458,17 @@ use OneToMany\FileBundle\Pdf\Resource\Registry;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 $dataDecoder = new DataDecoder();
+
 $exifTagReader = new ExifTagReader();
-$pdfClient = new PdfClient('poppler', new Registry(new ServiceLocator([
-    'poppler' => static fn () => new FileClient(),
-])));
+
+$pdfClient = new PdfClient(
+    'poppler',
+    new Registry(
+        new ServiceLocator([
+            'poppler' => static fn() => new FileClient(),
+        ]),
+    ),
+);
 ```
 
 ## Examples

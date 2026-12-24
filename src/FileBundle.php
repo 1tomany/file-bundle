@@ -63,15 +63,15 @@ class FileBundle extends AbstractBundle
                             ->arrayNode('poppler_client')
                                 ->addDefaultsIfNotSet()
                                 ->children()
-                                    ->stringNode('pdfinfo_binary')
+                                    ->stringNode('pdfinfo_executable')
                                         ->cannotBeEmpty()
                                         ->defaultValue('pdfinfo')
                                     ->end()
-                                    ->stringNode('pdftoppm_binary')
+                                    ->stringNode('pdftoppm_executable')
                                         ->cannotBeEmpty()
                                         ->defaultValue('pdftoppm')
                                     ->end()
-                                    ->stringNode('pdftotext_binary')
+                                    ->stringNode('pdftotext_executable')
                                         ->cannotBeEmpty()
                                         ->defaultValue('pdftotext')
                                     ->end()
@@ -90,9 +90,9 @@ class FileBundle extends AbstractBundle
      *   pdf_client: array{
      *     vendor: non-empty-lowercase-string,
      *     poppler_client: array{
-     *       pdfinfo_binary: non-empty-string,
-     *       pdftoppm_binary: non-empty-string,
-     *       pdftotext_binary: non-empty-string,
+     *       pdfinfo_executable: non-empty-string,
+     *       pdftoppm_executable: non-empty-string,
+     *       pdftotext_executable: non-empty-string,
      *     },
      *   },
      * } $config
@@ -133,9 +133,9 @@ class FileBundle extends AbstractBundle
                     ->tag('onetomany.file.pdf_file_client', ['vendor' => 'mock'])
                 ->set(PopplerFileClient::class)
                     ->tag('onetomany.file.pdf_file_client', ['vendor' => 'poppler'])
-                    ->arg('$pdfInfoBinary', $config['pdf_client']['poppler_client']['pdfinfo_binary'])
-                    ->arg('$pdfToPpmBinary', $config['pdf_client']['poppler_client']['pdftoppm_binary'])
-                    ->arg('$pdfToTextBinary', $config['pdf_client']['poppler_client']['pdftotext_binary'])
+                    ->arg('$pdfInfoExecutable', $config['pdf_client']['poppler_client']['pdfinfo_executable'])
+                    ->arg('$pdfToPpmExecutable', $config['pdf_client']['poppler_client']['pdftoppm_executable'])
+                    ->arg('$pdfToTextExecutable', $config['pdf_client']['poppler_client']['pdftotext_executable'])
 
                 // Twig
                 ->set(FilesizeExtension::class)

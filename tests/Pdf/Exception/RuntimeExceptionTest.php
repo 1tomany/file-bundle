@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 #[Group('PdfTests')]
 final class RuntimeExceptionTest extends TestCase
 {
-    public function testCreatingBinaryProcessFailureUsesFirstErrorLine(): void
+    public function testCreatingExecutableProcessFailureUsesFirstErrorLine(): void
     {
-        $exception = RuntimeException::binaryProcessFailed('The process failed.', "First error.\nSecond error.");
+        $exception = RuntimeException::executableProcessFailed('The process failed.', "First error.\nSecond error.");
 
         $this->assertSame('The process failed: First error.', $exception->getMessage());
     }

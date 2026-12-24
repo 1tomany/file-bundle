@@ -22,9 +22,9 @@ final readonly class FileClient extends AbstractFileClient
     use ExecutableTrait;
 
     public function __construct(
-        private string $pdfInfoBinary = 'pdfinfo',
-        private string $pdfToPpmBinary = 'pdftoppm',
-        private string $pdfToTextBinary = 'pdftotext',
+        private string $pdfInfoExecutable = 'pdfinfo',
+        private string $pdfToPpmExecutable = 'pdftoppm',
+        private string $pdfToTextExecutable = 'pdftotext',
     ) {
     }
 
@@ -60,7 +60,7 @@ final readonly class FileClient extends AbstractFileClient
         $path = $this->validatePath($path);
 
         try {
-            $output = new Process([$this->findExecutable($this->pdfInfoBinary), $path])->mustRun()->getOutput();
+            $output = new Process([$this->findExecutable($this->pdfInfoExecutable), $path])->mustRun()->getOutput();
         } catch (ProcessExceptionInterface $e) {
             throw RuntimeException::readingPdfFailed($path, $this->getErrorOutput($e), $e);
         }
@@ -91,11 +91,11 @@ final readonly class FileClient extends AbstractFileClient
         $lastPage ??= $this->read($path)->getPageCount();
 
         if ($outputType->isText()) {
-            $binary = $this->findExecutable($this->pdfToTextBinary);
+            $executable = $this->findExecutable($this->pdfToTextExecutable);
 
             for ($page = $firstPage; $page <= $lastPage; ++$page) {
                 try {
-                    $output = new Process([$binary, '-nodiag', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path, '-'])->mustRun()->getOutput();
+                    $output = new Process([$executable, '-nodiag', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path, '-'])->mustRun()->getOutput();
                 } catch (ProcessExceptionInterface $e) {
                     throw RuntimeException::convertingPdfFailed($path, $page, $this->getErrorOutput($e), $e);
                 }
@@ -106,11 +106,11 @@ final readonly class FileClient extends AbstractFileClient
             return;
         }
 
-        $binary = $this->findExecutable($this->pdfToPpmBinary);
+        $executable = $this->findExecutable($this->pdfToPpmExecutable);
 
         for ($page = $firstPage; $page <= $lastPage; ++$page) {
             try {
-                $output = new Process([$binary, $outputType->isJpeg() ? '-jpeg' : '-png', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path])->mustRun()->getOutput();
+                $output = new Process([$executable, $outputType->isJpeg() ? '-jpeg' : '-png', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path])->mustRun()->getOutput();
             } catch (ProcessExceptionInterface $e) {
                 throw RuntimeException::convertingPdfFailed($path, $page, $this->getErrorOutput($e), $e);
             }

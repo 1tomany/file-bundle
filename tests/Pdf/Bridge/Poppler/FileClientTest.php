@@ -23,18 +23,18 @@ use function iterator_to_array;
 #[Group('PdfTests')]
 final class FileClientTest extends TestCase
 {
-    #[DataProvider('providerInvalidBinaryAndOperation')]
-    public function testOperationsRequireValidBinaries(
-        string $binary,
+    #[DataProvider('providerInvalidExecutableAndOperation')]
+    public function testOperationsRequireValidExecutables(
+        string $executable,
         ?OutputType $outputType,
     ): void {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessageIs('The executable "'.$binary.'" could not be found.');
+        $this->expectExceptionMessageIs('The executable "'.$executable.'" could not be found.');
 
         $client = match ($outputType) {
-            null => new FileClient(pdfInfoBinary: $binary),
-            OutputType::Text => new FileClient(pdfToTextBinary: $binary),
-            default => new FileClient(pdfToPpmBinary: $binary),
+            null => new FileClient(pdfInfoExecutable: $executable),
+            OutputType::Text => new FileClient(pdfToTextExecutable: $executable),
+            default => new FileClient(pdfToPpmExecutable: $executable),
         };
 
         if (null === $outputType) {
@@ -49,12 +49,12 @@ final class FileClientTest extends TestCase
     /**
      * @return list<array{string, ?OutputType}>
      */
-    public static function providerInvalidBinaryAndOperation(): array
+    public static function providerInvalidExecutableAndOperation(): array
     {
         return [
-            ['invalid_pdfinfo_binary', null],
-            ['invalid_pdftoppm_binary', OutputType::Jpeg],
-            ['invalid_pdftotext_binary', OutputType::Text],
+            ['invalid_pdfinfo_executable', null],
+            ['invalid_pdftoppm_executable', OutputType::Jpeg],
+            ['invalid_pdftotext_executable', OutputType::Text],
         ];
     }
 

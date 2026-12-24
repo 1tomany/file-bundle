@@ -156,23 +156,23 @@ final class FileBundleTest extends TestCase
         $this->assertSame(1, $client->files->read(__FILE__)->pageCount);
     }
 
-    public function testConfiguringPopplerBinaries(): void
+    public function testConfiguringPopplerExecutables(): void
     {
         $container = $this->loadExtension([
             'pdf_client' => [
                 'poppler_client' => [
-                    'pdfinfo_binary' => '/bin/pdfinfo',
-                    'pdftoppm_binary' => '/bin/pdftoppm',
-                    'pdftotext_binary' => '/bin/pdftotext',
+                    'pdfinfo_executable' => '/bin/pdfinfo',
+                    'pdftoppm_executable' => '/bin/pdftoppm',
+                    'pdftotext_executable' => '/bin/pdftotext',
                 ],
             ],
         ]);
 
         $client = $container->getDefinition(PopplerFileClient::class);
 
-        $this->assertSame('/bin/pdfinfo', $client->getArgument('$pdfInfoBinary'));
-        $this->assertSame('/bin/pdftoppm', $client->getArgument('$pdfToPpmBinary'));
-        $this->assertSame('/bin/pdftotext', $client->getArgument('$pdfToTextBinary'));
+        $this->assertSame('/bin/pdfinfo', $client->getArgument('$pdfInfoExecutable'));
+        $this->assertSame('/bin/pdftoppm', $client->getArgument('$pdfToPpmExecutable'));
+        $this->assertSame('/bin/pdftotext', $client->getArgument('$pdfToTextExecutable'));
     }
 
     /**
@@ -194,7 +194,7 @@ final class FileBundleTest extends TestCase
         return [
             [['vendor' => 'poppler']],
             [['pdf_client' => ['vendor' => '']]],
-            [['pdf_client' => ['poppler_client' => ['pdfinfo_binary' => '']]]],
+            [['pdf_client' => ['poppler_client' => ['pdfinfo_executable' => '']]]],
         ];
     }
 
