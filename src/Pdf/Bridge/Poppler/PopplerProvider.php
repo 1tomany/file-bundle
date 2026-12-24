@@ -60,8 +60,7 @@ final readonly class PopplerProvider implements ProviderInterface
 
             for ($page = $fromPage; $page <= $toPage; ++$page) {
                 try {
-                    $process = new Process([$binary, '-nodiag', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path, '-']);
-                    $output = $process->mustRun()->getOutput();
+                    $output = new Process([$binary, '-nodiag', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path, '-'])->mustRun()->getOutput();
                 } catch (ProcessExceptionInterface $e) {
                     throw RuntimeException::convertingPdfFailed($path, $page, $this->getErrorOutput($e), $e);
                 }
@@ -76,8 +75,7 @@ final readonly class PopplerProvider implements ProviderInterface
 
         for ($page = $fromPage; $page <= $toPage; ++$page) {
             try {
-                $process = new Process([$binary, $outputType->isJpeg() ? '-jpeg' : '-png', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path]);
-                $output = $process->mustRun()->getOutput();
+                $output = new Process([$binary, $outputType->isJpeg() ? '-jpeg' : '-png', '-f', (string) $page, '-l', (string) $page, '-r', (string) $resolution, $path])->mustRun()->getOutput();
             } catch (ProcessExceptionInterface $e) {
                 throw RuntimeException::convertingPdfFailed($path, $page, $this->getErrorOutput($e), $e);
             }
@@ -95,8 +93,7 @@ final readonly class PopplerProvider implements ProviderInterface
     public function read(string $path): File
     {
         try {
-            $process = new Process([$this->findExecutable($this->pdfInfoBinary), $path]);
-            $output = $process->mustRun()->getOutput();
+            $output = new Process([$this->findExecutable($this->pdfInfoBinary), $path])->mustRun()->getOutput();
         } catch (ProcessExceptionInterface $e) {
             throw RuntimeException::readingPdfFailed($path, $this->getErrorOutput($e), $e);
         }
