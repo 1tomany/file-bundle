@@ -174,7 +174,7 @@ $file = $dataDecoder->decodeBase64('SGVsbG8sIHdvcmxkIQ==', 'text/plain', 'hello.
 
 #### `decodeText()`
 
-Use this method when the data is known to be plaintext. A `DomainException` is thrown if the type is not a text type.
+Use this method when the data is known to be plaintext. An `InvalidArgumentException` is thrown if the type is not a text type.
 
 | Argument                                 | Description                   |
 | ---------------------------------------- | ----------------------------- |
@@ -425,11 +425,9 @@ Converts a number of bytes to a human readable string. This filter requires the 
 
 All exceptions thrown by this bundle implement `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`:
 
-- `OneToMany\FileBundle\Exception\DomainException` is thrown when an argument is invalid
-- `OneToMany\FileBundle\Exception\InvalidArgumentException` is thrown when an image cannot be read or has invalid GPS coordinates
+- `OneToMany\FileBundle\Exception\InvalidArgumentException` is thrown when an argument is invalid, or when an image cannot be read or has invalid GPS coordinates
 - `OneToMany\FileBundle\Exception\LogicException` is thrown when an EXIF list or map is converted to a float
-- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file or converting a PDF
-- `OneToMany\FileBundle\Pdf\Exception\RangeException` is thrown when the resolution to convert a PDF is out of range
+- `OneToMany\FileBundle\Exception\RuntimeException` is thrown when an operation fails, such as writing a file, converting a PDF, or finding a Poppler binary
 
 The original exception, if there is one, is available from the `getPrevious()` method.
 

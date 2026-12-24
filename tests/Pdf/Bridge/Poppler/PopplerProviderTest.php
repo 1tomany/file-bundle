@@ -4,7 +4,6 @@ namespace OneToMany\FileBundle\Tests\Pdf\Bridge\Poppler;
 
 use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
-use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Exception\RuntimeException;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,8 +26,8 @@ final class PopplerProviderTest extends TestCase
         string $binary,
         ?OutputType $outputType,
     ): void {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The binary "'.$binary.'" could not be found.');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIs('The executable "'.$binary.'" could not be found.');
 
         $provider = match ($outputType) {
             null => new PopplerProvider(pdfInfoBinary: $binary),

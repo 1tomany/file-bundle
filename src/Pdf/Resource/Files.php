@@ -2,10 +2,10 @@
 
 namespace OneToMany\FileBundle\Pdf\Resource;
 
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
 use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Pdf\Contract\Resource\FilesInterface;
-use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\File\File;
 
 use function is_file;

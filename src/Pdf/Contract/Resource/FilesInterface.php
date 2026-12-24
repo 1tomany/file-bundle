@@ -2,8 +2,8 @@
 
 namespace OneToMany\FileBundle\Pdf\Contract\Resource;
 
-use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Pdf\Resource\File\File;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
 

@@ -2,7 +2,7 @@
 
 namespace OneToMany\FileBundle\Pdf\Bridge\Trait;
 
-use OneToMany\FileBundle\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Pdf\Exception\RuntimeException;
 use Symfony\Component\Process\ExecutableFinder;
 
 use function is_executable;
@@ -11,7 +11,7 @@ use function sprintf;
 trait ExecutableTrait
 {
     /**
-     * @throws InvalidArgumentException when the executable could not be found
+     * @throws RuntimeException when the executable could not be found
      */
     private function findExecutable(string $name): string
     {
@@ -20,7 +20,7 @@ trait ExecutableTrait
         }
 
         if (null === $path = new ExecutableFinder()->find($name)) {
-            throw new InvalidArgumentException(sprintf('The executable "%s" could not be found.', $name));
+            throw new RuntimeException(sprintf('The executable "%s" could not be found.', $name));
         }
 
         return $path;

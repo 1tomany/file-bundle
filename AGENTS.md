@@ -35,7 +35,7 @@ Use the commands below to analyze the codebase before and after making changes t
 ### Architecture
 
 - `src/DataUri`, `src/Exif`, `src/Pdf`, and `src/Twig` are modules with their own contracts and value objects.
-- Every exception thrown by the bundle must implement `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`. Use the classes in `src/Exception`, and only add an exception to a module when it needs its own methods or a different parent, like those in `src/Pdf/Exception`. Do not add an exception interface to a module.
+- Every exception thrown by the bundle must implement `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`. Use the classes in `src/Exception`, and only add an exception to a module when it needs its own methods, like `src/Pdf/Exception/RuntimeException.php`. Do not add an exception interface to a module.
 - Catch exceptions from Symfony components and rethrow them as an exception that implements `ExceptionInterface`, with the original exception as the previous one.
 - Services are not autowired or autoconfigured. Define them, their arguments, and their tags in `FileBundle::loadExtension()`. Add an alias from the interface to the service so applications can autowire it.
 - The options for a module go under its own key in the `onetomany_file` configuration, like `pdf_client`.
@@ -47,7 +47,7 @@ Every method in `DataDecoder` ends in `decode()`, which writes the data to a tem
 - Add `#[\NoDiscard]` to any method in `DataDecoder` that returns a temporary file because the file is deleted if the object is not used.
 - `decode()` ignores the MIME type declared in a data URI. The type is detected from the file when `$type` is `null`, but an empty string resolves to `FileType::Other`.
 - Files with a provided or resolved name are written to their own randomly named directory, called the base, to avoid collisions. Files with a generated name do not have one.
-- Throw a `DomainException` when an argument is invalid and a `RuntimeException` when an operation fails.
+- Throw an `InvalidArgumentException` when an argument is invalid and a `RuntimeException` when an operation fails.
 
 To add a file type:
 

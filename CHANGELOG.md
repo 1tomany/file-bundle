@@ -19,6 +19,8 @@ To migrate an application from these packages:
 - Replace the old namespaces in your application with the new ones
 - Replace the `ExceptionInterface` of each package with `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`. All exceptions thrown by the bundle implement it.
 - Replace the `OneToMany\DataUri\Exception` and `OneToMany\ExifTools\Exception` namespaces with `OneToMany\FileBundle\Exception`
+- Replace `OneToMany\DataUri\Exception\DomainException`, `OneToMany\PdfPack\Exception\DomainException`, and `OneToMany\PdfPack\Exception\RangeException` with `OneToMany\FileBundle\Exception\InvalidArgumentException`. It does not extend `\DomainException` or `\RangeException`, so update any code that catches those.
+- Catch `OneToMany\FileBundle\Pdf\Exception\RuntimeException` instead of a `DomainException` when a Poppler binary cannot be found
 - Replace `OneToMany\DataUri\DataUriBundle` and `OneToMany\PdfPack\PdfPackBundle` with `OneToMany\FileBundle\FileBundle` in `config/bundles.php`
 - Move the `onetomany_pdfpack` options in `config/packages/onetomany_pdfpack.yaml` to `onetomany_file.pdf_client` in `config/packages/onetomany_file.yaml`:
 

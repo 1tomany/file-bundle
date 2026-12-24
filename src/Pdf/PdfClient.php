@@ -4,7 +4,6 @@ namespace OneToMany\FileBundle\Pdf;
 
 use OneToMany\FileBundle\Pdf\Contract\PdfClientInterface;
 use OneToMany\FileBundle\Pdf\Contract\Resource\FilesInterface;
-use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\Files;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 

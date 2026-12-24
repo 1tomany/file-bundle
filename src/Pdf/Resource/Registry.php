@@ -2,8 +2,8 @@
 
 namespace OneToMany\FileBundle\Pdf\Resource;
 
-use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Pdf\Contract\Bridge\ProviderInterface;
 
 use function sprintf;
 use function strtolower;

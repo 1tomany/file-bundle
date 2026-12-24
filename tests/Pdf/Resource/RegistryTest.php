@@ -2,9 +2,9 @@
 
 namespace OneToMany\FileBundle\Tests\Pdf\Resource;
 
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
 use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
-use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\ImagickProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -34,6 +34,14 @@ final class RegistryTest extends TestCase
         $this->expectExceptionMessageIs('The "poppler" provider is not registered.');
 
         new Registry([])->get('poppler');
+    }
+
+    public function testGettingProviderRequiresNonEmptyProvider(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The provider cannot be empty.');
+
+        new Registry([])->get(' ');
     }
 
     public function testRegisteringDuplicateProviderFails(): void

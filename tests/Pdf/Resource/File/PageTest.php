@@ -2,8 +2,8 @@
 
 namespace OneToMany\FileBundle\Tests\Pdf\Resource\File;
 
-use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
+use OneToMany\FileBundle\Pdf\Contract\Enum\OutputType;
 use OneToMany\FileBundle\Pdf\Resource\File\Page;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;

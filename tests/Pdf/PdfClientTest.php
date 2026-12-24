@@ -2,9 +2,9 @@
 
 namespace OneToMany\FileBundle\Tests\Pdf;
 
+use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\Bridge\Mock\MockProvider;
 use OneToMany\FileBundle\Pdf\Bridge\Poppler\PopplerProvider;
-use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Pdf\PdfClient;
 use OneToMany\FileBundle\Pdf\Resource\Registry;
 use OneToMany\FileBundle\Tests\Pdf\Fixture\Bridge\ImagickProvider;
