@@ -143,11 +143,11 @@ Names are normalized: characters other than ASCII letters, numbers, `@`, and `.`
 
 Use this method when the data is known to be base64 encoded but **not** encoded as a data URI.
 
-| Argument                 | Description                   |
-| ------------------------ | ----------------------------- |
-| `?string $data`          | The base64 encoded string     |
-| `string\|FileType $type` | The type of the data          |
-| `?string $name = null`   | See [File Names](#file-names) |
+| Argument                 | Description                 |
+| ------------------------ | --------------------------- |
+| `?string $data`          | The base64 encoded string   |
+| `string\|FileType $type` | The type of the data        |
+| `?string $name = null`   | See [Filenames](#filenames) |
 
 ```php
 $file = $dataDecoder->decodeBase64('SGVsbG8sIHdvcmxkIQ==', 'text/plain', 'hello.txt');
@@ -157,11 +157,11 @@ $file = $dataDecoder->decodeBase64('SGVsbG8sIHdvcmxkIQ==', 'text/plain', 'hello.
 
 Use this method when the data is known to be plaintext. An `InvalidArgumentException` is thrown if the type is not a text type.
 
-| Argument                                 | Description                   |
-| ---------------------------------------- | ----------------------------- |
-| `?string $text`                          | The plaintext string          |
-| `string\|FileType $type = FileType::Txt` | The type of the text          |
-| `?string $name = null`                   | See [File Names](#file-names) |
+| Argument                                 | Description                 |
+| ---------------------------------------- | --------------------------- |
+| `?string $text`                          | The plaintext string        |
+| `string\|FileType $type = FileType::Txt` | The type of the text        |
+| `?string $name = null`                   | See [Filenames](#filenames) |
 
 ```php
 $file = $dataDecoder->decodeText('{"id": 10}', FileType::Json, 'data.json');
