@@ -105,7 +105,6 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
 
     /**
      * @see Symfony\Component\Serializer\Normalizer\DenormalizerInterface
-     * @see https://github.com/1tomany/data-uri-bundle/issues/1
      *
      * @param class-string<TemporaryFileInterface> $type
      */
