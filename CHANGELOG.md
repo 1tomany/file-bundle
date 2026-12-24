@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.2
+
+- Updated verbiage `README.md`
+
 ## 0.0.1
 
 This is the first release. It requires PHP 8.5 and Symfony 8.2.
