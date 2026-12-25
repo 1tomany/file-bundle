@@ -25,10 +25,10 @@ final readonly class FileClient extends AbstractFileClient
     private const string PREFIX = '__onetomany__storage_';
 
     public function __construct(
-        private S3Client $s3Client,
         string $bucket,
-        ?string $customUrl = null,
-        int $signedUrlLifetime = 3600,
+        ?string $customUrl,
+        int $signedUrlLifetime,
+        private S3Client $s3Client,
     ) {
         parent::__construct($bucket, $customUrl, $signedUrlLifetime);
     }

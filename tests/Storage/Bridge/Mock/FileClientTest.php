@@ -22,7 +22,7 @@ final class FileClientTest extends TestCase
         string $key,
         string $url,
     ): void {
-        $this->assertEquals($url, new FileClient('mock-bucket', $customUrl)->upload(self::PATH, $key)->getUrl());
+        $this->assertEquals($url, $this->createClient($customUrl)->upload(self::PATH, $key)->getUrl());
     }
 
     /**
@@ -49,7 +49,7 @@ final class FileClientTest extends TestCase
     {
         $file = new DataDecoder()->decode(self::PATH);
 
-        $this->assertEquals('https://mock-storage.service/mock-bucket/label.jpeg', new FileClient('mock-bucket')->upload($file, 'label.jpeg')->getUrl());
+        $this->assertEquals('https://mock-storage.service/mock-bucket/label.jpeg', $this->createClient()->upload($file, 'label.jpeg')->getUrl());
     }
 
     public function testUploadingTemporaryFileRequiresFileToExist(): void
@@ -59,7 +59,7 @@ final class FileClientTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        new FileClient('mock-bucket')->upload($file, 'label.jpeg');
+        $this->createClient()->upload($file, 'label.jpeg');
     }
 
     #[DataProvider('providerInvalidPath')]
@@ -67,7 +67,7 @@ final class FileClientTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new FileClient('mock-bucket')->upload($path, 'label.jpeg');
+        $this->createClient()->upload($path, 'label.jpeg');
     }
 
     /**
@@ -91,7 +91,7 @@ final class FileClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The key cannot be empty.');
 
-        new FileClient('mock-bucket')->upload(self::PATH, $key);
+        $this->createClient()->upload(self::PATH, $key);
     }
 
     #[DataProvider('providerEmptyKey')]
@@ -100,7 +100,7 @@ final class FileClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The key cannot be empty.');
 
-        new FileClient('mock-bucket')->delete($key);
+        $this->createClient()->delete($key);
     }
 
     /**
@@ -120,12 +120,12 @@ final class FileClientTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIs('Not implemented!');
 
-        (void) new FileClient('mock-bucket')->download('label.jpeg');
+        (void) $this->createClient()->download('label.jpeg');
     }
 
     public function testDeletingFile(): void
     {
-        $this->assertEquals('label.jpeg', new FileClient('mock-bucket')->delete('/label.jpeg')->getKey());
+        $this->assertEquals('label.jpeg', $this->createClient()->delete('/label.jpeg')->getKey());
     }
 
     #[DataProvider('providerLifetimeAndUrl')]
@@ -133,7 +133,7 @@ final class FileClientTest extends TestCase
         ?int $lifetime,
         string $url,
     ): void {
-        $this->assertEquals($url, new FileClient('mock-bucket', 'https://custom-url.example', 900)->signUrl('/ab/file.jpeg', $lifetime)->getUrl());
+        $this->assertEquals($url, $this->createClient('https://custom-url.example')->signUrl('/ab/file.jpeg', $lifetime)->getUrl());
     }
 
     /**
@@ -153,7 +153,7 @@ final class FileClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIs('The key cannot be empty.');
 
-        new FileClient('mock-bucket')->signUrl($key);
+        $this->createClient()->signUrl($key);
     }
 
     #[DataProvider('providerInvalidLifetime')]
@@ -162,7 +162,7 @@ final class FileClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('The lifetime must be between');
 
-        new FileClient('mock-bucket')->signUrl('label.jpeg', $lifetime);
+        $this->createClient()->signUrl('label.jpeg', $lifetime);
     }
 
     /**
@@ -174,5 +174,10 @@ final class FileClientTest extends TestCase
             [0],
             [604801],
         ];
+    }
+
+    private function createClient(?string $customUrl = null): FileClient
+    {
+        return new FileClient('mock-bucket', $customUrl, 900);
     }
 }

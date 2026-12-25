@@ -22,6 +22,7 @@ namespace App\File\Action\Handler;
 use OneToMany\FileBundle\DataUri\DataDecoder;
 use OneToMany\FileBundle\Exif\Contract\Reader\ExifTagReaderInterface;
 use OneToMany\FileBundle\Pdf\Contract\PdfClientInterface;
+use OneToMany\FileBundle\Storage\Contract\StorageClientInterface;
 
 final readonly class UploadFileHandler
 {
@@ -29,10 +30,13 @@ final readonly class UploadFileHandler
         private DataDecoder $dataDecoder,
         private ExifTagReaderInterface $exifTagReader,
         private PdfClientInterface $pdfClient,
+        private StorageClientInterface $storageClient,
     ) {
     }
 }
 ```
+
+The `StorageClientInterface` service is only available when [storage is enabled](#enabling-storage).
 
 ## Configuration
 
@@ -595,6 +599,8 @@ The URL of a private file is permanent, but can't be accessed without a signatur
 Create a temporary URL that gives anyone who has it access to a private file:
 
 ```php
+<?php
+
 // Uses the `signed_url_lifetime` option
 $response = $this->storageClient->files->signUrl($remoteKey);
 
@@ -614,6 +620,8 @@ Signing a URL doesn't make a network request, so it doesn't verify the file exis
 The `download()` method returns a [temporary file](#temporary-files) named after the remote key:
 
 ```php
+<?php
+
 $file = $this->storageClient->files->download('users/10/files/avatar.png');
 
 echo $file->getName(); // avatar.png
@@ -635,8 +643,7 @@ The mock client does not support downloading files and will throw an exception.
 ```php
 $response = $this->storageClient->files->delete($remoteKey);
 
-// users/10/files/avatar.png
-$response->getKey();
+$response->getKey(); // users/10/files/avatar.png
 ```
 
 ### Adding a storage vendor
@@ -658,7 +665,7 @@ final readonly class DropboxFileClient extends AbstractFileClient
 }
 ```
 
-Next, set the `onetomany_file.storage_client.vendor` option to the name of the vendor. The constructor of `AbstractFileClient` requires a bucket, so configure the `$bucket` argument of your service.
+Next, set the `onetomany_file.storage_client.vendor` option to the name of the vendor. The `storage_client` options are not passed to your own clients, so configure the `$bucket`, `$customUrl`, and `$signedUrlLifetime` arguments of your service if it uses the constructor of `AbstractFileClient`.
 
 If your service isn't autoconfigured, tag it with `onetomany.file.storage_file_client` and set the `vendor` attribute to the name of the vendor.
 
@@ -668,7 +675,7 @@ If your service isn't autoconfigured, tag it with `onetomany.file.storage_file_c
 
 Converts a number of bytes to a human readable string. The filter is registered automatically if the `symfony/twig-bundle` package is installed. It has the following arguments:
 
-- `scale` The number of decimals to display, between `0` and `4` inclusive. The default is `0`.
+- `scale` The number of decimals to display, between 0 and 4 inclusive. The default is 0.
 - `spacer` The string that separates the filesize and unit. The default is an empty string.
 
 ```twig
@@ -688,16 +695,20 @@ The original exception, if there is one, is available from the `getPrevious()` m
 
 ## Usage without Symfony
 
-The classes can be used without a Symfony application or service container, however you will need to manually build a container when constructing a new instance of the `OneToMany\FileBundle\Pdf\PdfClient` class.
+The classes can be used without a Symfony application or service container, however you will need to manually build a container when constructing a new instance of the `OneToMany\FileBundle\Pdf\PdfClient` or `OneToMany\FileBundle\Storage\StorageClient` classes.
 
 ```php
 <?php
 
 use OneToMany\FileBundle\DataUri\DataDecoder;
 use OneToMany\FileBundle\Exif\Reader\ExifTagReader;
-use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient;
+use OneToMany\FileBundle\Pdf\Bridge\Poppler\FileClient as PopplerFileClient;
 use OneToMany\FileBundle\Pdf\PdfClient;
-use OneToMany\FileBundle\Pdf\Resource\Registry;
+use OneToMany\FileBundle\Pdf\Resource\Registry as PdfRegistry;
+use OneToMany\FileBundle\Storage\Bridge\Amazon\FileClient as AmazonFileClient;
+use OneToMany\FileBundle\Storage\Bridge\Amazon\S3Client;
+use OneToMany\FileBundle\Storage\Resource\Registry as StorageRegistry;
+use OneToMany\FileBundle\Storage\StorageClient;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
 $dataDecoder = new DataDecoder();
@@ -706,9 +717,27 @@ $exifTagReader = new ExifTagReader();
 
 $pdfClient = new PdfClient(
     'poppler',
-    new Registry(
+    new PdfRegistry(
         new ServiceLocator([
-            'poppler' => static fn() => new FileClient(),
+            'poppler' => static fn () => new PopplerFileClient(),
+        ]),
+    ),
+);
+
+$storageClient = new StorageClient(
+    'amazon',
+    new StorageRegistry(
+        new ServiceLocator([
+            'amazon' => static fn () => new AmazonFileClient(
+                'bucket',
+                null,
+                3600,
+                new S3Client(
+                    'us-east-1',
+                    'aws-key',
+                    'aws-secret',
+                ),
+            ),
         ]),
     ),
 );

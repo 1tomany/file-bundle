@@ -365,7 +365,7 @@ final class FileClientTest extends TestCase
     {
         $s3Client = new S3Client('us-east-1', 'key', 'secret', retries: 0, httpClient: new MockHttpClient($this->response));
 
-        return new FileClient($s3Client, 'test-bucket', $customUrl, 900);
+        return new FileClient('test-bucket', $customUrl, 900, $s3Client);
     }
 
     private function getRequestHeader(string $name): string

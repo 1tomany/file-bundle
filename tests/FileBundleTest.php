@@ -307,7 +307,9 @@ final class FileBundleTest extends TestCase
         $container
             ->register(DropboxFileClient::class)
             ->setAutoconfigured(true)
-            ->setArgument('$bucket', 'bucket');
+            ->setArgument('$bucket', 'bucket')
+            ->setArgument('$customUrl', null)
+            ->setArgument('$signedUrlLifetime', 3600);
 
         $this->assertInstanceOf(DropboxFileClient::class, $this->getStorageClient($container)->files);
     }

@@ -28,6 +28,8 @@ To migrate an application from version 5.0 of `1tomany/storage-bundle`:
 - Rename the `$localPath` argument of the `upload()`, `uploadPublic()`, and `uploadPrivate()` methods to `$file`. It also accepts a `TemporaryFileInterface` object, and uses its MIME type when `$mimeType` is empty.
 - Update calls to `download()`. It returns a `TemporaryFileInterface` object instead of a `DownloadResponse`, which was removed. **The file is deleted when the object is destructed**, so call `detach()` to keep it.
 - Update the `upload()` and `download()` methods of your own storage clients to match `OneToMany\FileBundle\Storage\Contract\Client\FileClientInterface`
+- Update the order of the arguments if you construct `OneToMany\FileBundle\Storage\Bridge\Amazon\FileClient` yourself. The `$s3Client` argument is now last, and the `$customUrl` and `$signedUrlLifetime` arguments are required.
+- Pass the `$customUrl` and `$signedUrlLifetime` arguments if you construct `OneToMany\FileBundle\Storage\Bridge\Mock\FileClient` yourself, or if your own storage client uses the constructor of `OneToMany\FileBundle\Storage\Bridge\AbstractFileClient`. They are now required.
 - Rename the `onetomany.storage.file_client` tag to `onetomany.file.storage_file_client` if you tag a storage client yourself
 
 See the [changelog](https://github.com/1tomany/storage-bundle/blob/master/CHANGELOG.md) of `1tomany/storage-bundle` first if you use version 4.0 or older.

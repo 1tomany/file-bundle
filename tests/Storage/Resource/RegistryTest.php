@@ -31,7 +31,7 @@ final class RegistryTest extends TestCase
 
     public function testGettingClient(): void
     {
-        $client = new FileClient('mock-bucket');
+        $client = new FileClient('mock-bucket', null, 3600);
 
         $this->assertSame($client, new Registry(new ServiceLocator(['mock' => static fn () => $client]))->get('mock'));
     }

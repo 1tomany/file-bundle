@@ -318,10 +318,10 @@ class FileBundle extends AbstractBundle
                     // File Clients
                     ->set(AmazonStorageFileClient::class)
                         ->tag('onetomany.file.storage_file_client', ['vendor' => 'amazon'])
-                        ->arg('$s3Client', service(S3Client::class))
                         ->arg('$bucket', $storageConfig['amazon_client']['bucket'] ?? $storageConfig['bucket'])
                         ->arg('$customUrl', $storageConfig['amazon_client']['custom_url'] ?? $storageConfig['custom_url'])
                         ->arg('$signedUrlLifetime', $storageConfig['amazon_client']['signed_url_lifetime'] ?? $storageConfig['signed_url_lifetime'])
+                        ->arg('$s3Client', service(S3Client::class))
                     ->set(MockStorageFileClient::class)
                         ->tag('onetomany.file.storage_file_client', ['vendor' => 'mock'])
                         ->arg('$bucket', $storageConfig['mock_client']['bucket'] ?? $storageConfig['bucket'])

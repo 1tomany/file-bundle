@@ -22,8 +22,8 @@ abstract readonly class AbstractFileClient implements FileClientInterface
 
     public function __construct(
         protected string $bucket,
-        protected ?string $customUrl = null,
-        protected int $signedUrlLifetime = 3600,
+        protected ?string $customUrl,
+        protected int $signedUrlLifetime,
     ) {
     }
 
