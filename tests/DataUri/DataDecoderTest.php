@@ -211,9 +211,17 @@ final class DataDecoderTest extends TestCase
     public function testDecodingUrlThatIsNotValidUriGeneratesName(): void
     {
         $filesystem = $this->createMock(Filesystem::class);
-        $filesystem->expects($this->once())->method('copy')->willReturnCallback(static function (string $originFile, string $targetFile): void {
-            new Filesystem()->dumpFile($targetFile, 'Hello, world!');
-        });
+        $filesystem
+            ->expects($this->once())
+            ->method('copy')
+            ->willReturnCallback(
+                static function (
+                    string $originFile,
+                    string $targetFile,
+                ): void {
+                    new Filesystem()->dumpFile($targetFile, 'Hello, world!');
+                },
+            );
 
         $file = new DataDecoder($filesystem)->decode('https://example.com/a|b.txt', FileType::Other);
 
@@ -260,7 +268,13 @@ final class DataDecoderTest extends TestCase
     }
 
     /**
-     * @return non-empty-list<array{non-empty-string, non-negative-int, non-empty-lowercase-string}>
+     * @return non-empty-list<
+     *   array{
+     *     non-empty-string,
+     *     non-negative-int,
+     *     non-empty-lowercase-string,
+     *   },
+     * >
      */
     public static function providerDataAndMetadata(): array
     {
@@ -302,7 +316,13 @@ final class DataDecoderTest extends TestCase
     }
 
     /**
-     * @return non-empty-list<array{non-empty-string, non-negative-int, non-empty-lowercase-string}>
+     * @return non-empty-list<
+     *   array{
+     *     non-empty-string,
+     *     non-negative-int,
+     *     non-empty-lowercase-string,
+     *   },
+     * >
      */
     public static function providerFileAndMetadata(): array
     {
@@ -353,7 +373,13 @@ final class DataDecoderTest extends TestCase
     }
 
     /**
-     * @return non-empty-list<array{non-empty-string, non-negative-int, non-empty-lowercase-string}>
+     * @return non-empty-list<
+     *   array{
+     *     non-empty-string,
+     *     non-negative-int,
+     *     non-empty-lowercase-string,
+     *   },
+     * >
      */
     public static function providerBase64DataAndMetadata(): array
     {
@@ -447,7 +473,12 @@ final class DataDecoderTest extends TestCase
     }
 
     /**
-     * @return list<array{0: non-empty-string, 1: non-empty-string}>
+     * @return list<
+     *   array{
+     *     0: non-empty-string,
+     *     1: non-empty-string,
+     *   },
+     * >
      */
     public static function providerMarkdownNameAndPathName(): array
     {
