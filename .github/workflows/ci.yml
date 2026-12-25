@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [master]
+    schedule:
+        - cron: '17 6 * * 1'
+
+permissions:
+    contents: read
+
+jobs:
+    quality:
+        name: Quality
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: bcmath, ctype, exif, fileinfo, gd, mbstring, simplexml
+                  coverage: none
+
+            - name: Install dependencies
+              run: composer update --no-interaction --no-progress
+
+            - name: Check code styles
+              run: vendor/bin/php-cs-fixer check --diff
+
+            - name: Run static analysis
+              run: composer stan -- --no-progress
+
+    tests:
+        name: Tests (${{ matrix.dependencies }} dependencies)
+        runs-on: ubuntu-latest
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - dependencies: latest
+                    - dependencies: lowest
+                      composer-options: --prefer-lowest
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: bcmath, ctype, exif, fileinfo, gd, mbstring, simplexml
+                  coverage: none
+
+            - name: Install Poppler
+              run: sudo apt-get update && sudo apt-get install --yes poppler-utils
+
+            - name: Install dependencies
+              run: composer update --no-interaction --no-progress ${{ matrix.composer-options }}
+
+            - name: Run automated tests
+              run: composer test

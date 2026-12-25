@@ -113,7 +113,7 @@ We use PHPUnit for our automated testing. We never aim for 100% test coverage, h
 
 Tests mirror the structure of `src`. Each test class has two groups: `UnitTests`, followed by the name of the module being tested, like `PdfTests`. Tests must never make a network request. Use the `MockHttpClient` class from Symfony to test the Amazon client. Cast calls to `DataDecoder` methods to `(void)` when the returned object is not used, such as when expecting an exception.
 
-The tests in `tests/Pdf/Bridge/Poppler/FileClientTest.php` require the Poppler command line tools and compare the hashes of the converted images, so they can fail with a different version of Poppler.
+The tests in `tests/Pdf/Bridge/Poppler/FileClientTest.php` require the Poppler command line tools. Compare the format and dimensions of the converted images instead of their hashes, because the hashes change with the version of Poppler.
 
 ## Changelog
 
