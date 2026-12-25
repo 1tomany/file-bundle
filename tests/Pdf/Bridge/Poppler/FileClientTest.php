@@ -14,6 +14,7 @@ use PHPUnit\Framework\Attributes\Large;
 use PHPUnit\Framework\TestCase;
 
 use function array_unique;
+use function finfo_open;
 use function imagecreatefromstring;
 use function imagesx;
 use function imagesy;
@@ -172,7 +173,10 @@ final class FileClientTest extends TestCase
         string $text,
     ): void {
         $pages = new FileClient()->convert(
-            $path, $page, $page, OutputType::Text,
+            $path,
+            $page,
+            $page,
+            OutputType::Text,
         );
 
         $pages = iterator_to_array($pages);
@@ -183,7 +187,13 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, positive-int, string}>
+     * @return list<
+     *   array{
+     *     non-empty-string,
+     *     positive-int,
+     *     non-empty-string,
+     *   },
+     * >
      */
     public static function providerPathPageAndText(): array
     {
@@ -210,10 +220,22 @@ final class FileClientTest extends TestCase
         int $width,
         int $height,
     ): void {
-        $page = new FileClient()->convert($path, $page, $page, $outputType, $resolution)->current();
+        $pages = new FileClient()->convert(
+            $path,
+            $page,
+            $page,
+            $outputType,
+            $resolution,
+        );
 
+        $page = $pages->current();
         $this->assertInstanceOf(Page::class, $page);
-        $this->assertSame($outputType->getFormat(), new \finfo(FILEINFO_MIME_TYPE)->buffer($page->data));
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $this->assertInstanceOf(\finfo::class, $finfo);
+
+        $format = $finfo->buffer($page->data);
+        $this->assertSame($outputType->getFormat(), $format);
 
         $image = imagecreatefromstring($page->data);
         $this->assertInstanceOf(\GdImage::class, $image);
@@ -222,7 +244,16 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, positive-int, OutputType, int<48, 300>, positive-int, positive-int}>
+     * @return list<
+     *   array{
+     *     non-empty-string,
+     *     positive-int,
+     *     OutputType,
+     *     int<48, 300>,
+     *     positive-int,
+     *     positive-int,
+     *   },
+     * >
      */
     public static function providerImageArgumentsAndDimensions(): array
     {
@@ -238,7 +269,9 @@ final class FileClientTest extends TestCase
     {
         $hashes = [];
 
-        foreach (new FileClient()->convert(__DIR__.'/../../../../data/files/pages-4.pdf', resolution: 48) as $page) {
+        $pages = new FileClient()->convert(__DIR__.'/../../../../data/files/pages-4.pdf', resolution: 48);
+
+        foreach ($pages as $page) {
             $hashes[] = $page->hash;
         }
 
