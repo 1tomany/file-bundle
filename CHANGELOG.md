@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.0
+
+This release merges the `1tomany/storage-bundle` package into the bundle. Its namespace changed from `OneToMany\StorageBundle` to `OneToMany\FileBundle\Storage`. It is disabled unless it is configured, but every application now needs the `simplexml` extension and will install the `symfony/http-client` package.
+
+To migrate an application from version 5.0 of `1tomany/storage-bundle`:
+
+- Remove the old package with Composer and `OneToMany\StorageBundle\StorageBundle` from `config/bundles.php`
+- Replace the old namespace in your application with the new one
+- Replace `OneToMany\StorageBundle\Contract\Exception\ExceptionInterface` with `OneToMany\FileBundle\Contract\Exception\ExceptionInterface`, and the `OneToMany\StorageBundle\Exception` namespace with `OneToMany\FileBundle\Exception`
+- Move the `onetomany_storage` options in `config/packages/onetomany_storage.yaml` to `onetomany_file.storage_client` in `config/packages/onetomany_file.yaml`:
+
+    ```yaml
+    onetomany_file:
+        storage_client:
+            vendor: 'amazon'
+            bucket: 'storage-bucket'
+
+            amazon_client:
+                region: 'us-east-1'
+                credentials:
+                    key: '%env(AWS_KEY)%'
+                    secret: '%env(AWS_SECRET)%'
+    ```
+
+- Set the `vendor` option. It is required and no longer defaults to `mock`.
+- Rename the `$localPath` argument of the `upload()`, `uploadPublic()`, and `uploadPrivate()` methods to `$file`. It also accepts a `TemporaryFileInterface` object, and uses its MIME type when `$mimeType` is empty.
+- Update calls to `download()`. It returns a `TemporaryFileInterface` object instead of a `DownloadResponse`, which was removed. **The file is deleted when the object is destructed**, so call `detach()` to keep it.
+- Update the `upload()` and `download()` methods of your own storage clients to match `OneToMany\FileBundle\Storage\Contract\Client\FileClientInterface`
+- Update the order of the arguments if you construct `OneToMany\FileBundle\Storage\Bridge\Amazon\FileClient` yourself. The `$s3Client` argument is now last, and the `$customUrl` and `$signedUrlLifetime` arguments are required.
+- Pass the `$customUrl` and `$signedUrlLifetime` arguments if you construct `OneToMany\FileBundle\Storage\Bridge\Mock\FileClient` yourself, or if your own storage client uses the constructor of `OneToMany\FileBundle\Storage\Bridge\AbstractFileClient`. They are now required.
+- Rename the `onetomany.storage.file_client` tag to `onetomany.file.storage_file_client` if you tag a storage client yourself
+
+See the [changelog](https://github.com/1tomany/storage-bundle/blob/master/CHANGELOG.md) of `1tomany/storage-bundle` first if you use version 4.0 or older.
+
 ## 0.0.2
 
 - Updated verbiage `README.md`
