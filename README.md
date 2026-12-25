@@ -151,7 +151,7 @@ The `OneToMany\FileBundle\DataUri\DataDecoder` class has four methods:
 
 Each method returns an object that implements `OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface`.
 
-By default, files are written to a `1tomany-data-uri` directory inside the system's temporary directory. Pass a different root directory, which must be a writable absolute path, to the constructor to change this:
+By default, files are written to a `1tomany-files` directory inside the system's temporary directory. Pass a different root directory, which must be a writable absolute path, to the constructor to change this:
 
 ```php
 $dataDecoder = new DataDecoder(rootDirectory: '/path/to/directory');
@@ -195,7 +195,12 @@ Unrecognized types resolve to `FileType::Other`, which has the MIME type `applic
 
 Providing `$name` is useful for handling file uploads where the original filename is preferred over the random one PHP assigns. If it is empty, the name is taken from the file or URL path, and a random name is generated if that is not possible.
 
-Names are normalized: characters other than ASCII letters, numbers, `@`, and `.` are replaced with hyphens, and the type's extension is appended if it is missing. For example, `hello_world.txt` becomes `hello-world.txt`.
+Names are kept as they are, except that any directories and surrounding whitespace are removed. Names taken from a URL are also decoded, so `My%20File.txt` becomes `My File.txt`. An `InvalidArgumentException` is thrown if the name contains a `NULL` byte. Generated names are a random UUID followed by the type's extension, if it has one. The extension is never added to any other name.
+
+The name is only returned by `getName()`. The name of the file on disk is a random UUID followed by the type's extension, if it has one. For example, a PDF named `/tmp/Project Plans` has the name `Project Plans` and a path like `/tmp/1tomany-files/1a2b3c4d/0b3f8f5e-6c1d-4a57-9e0b-2f4d8c7a6b19.pdf`. Provide `$name` again if you decode the path of a temporary file and want to keep its name.
+
+> [!WARNING]
+> A name can contain any other character, including spaces, quotes, and HTML. Escape it before using it in a URL, a page, or a shell command.
 
 #### `decodeBase64()`
 
@@ -240,28 +245,28 @@ $file = $dataDecoder->fromMarkdown('**Hello, world!**', 'hello.md');
 
 ### Temporary files
 
-| Method           | Description                                                                      |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `getPath()`      | The absolute path of the file, also returned when cast to a string               |
-| `getBase()`      | The directory created for a named file, or `null` if the name was generated      |
-| `getName()`      | The name of the file                                                             |
-| `getSize()`      | The size of the file in bytes                                                    |
-| `getType()`      | The `FileType` of the file                                                       |
-| `getExtension()` | The extension of the file's type, or `null` if it is unknown                     |
-| `getFormat()`    | The MIME type of the file                                                        |
-| `getHash()`      | The SHA-256 hash of the file                                                     |
-| `getKey()`       | A key derived from the hash, base directory, and name, useful for object storage |
-| `isEqual($file)` | `true` if both files have the same hash                                          |
-| `isSame($file)`  | `true` if both files have the same hash and path                                 |
-| `exists()`       | `true` if the file exists                                                        |
-| `read()`         | The contents of the file                                                         |
-| `toBase64()`     | The contents of the file encoded as base64                                       |
-| `toDataUri()`    | The contents of the file encoded as a data URI                                   |
-| `delete()`       | Deletes the file and its base directory                                          |
-| `detach()`       | Makes the caller responsible for deleting the file                               |
-| `isManaged()`    | `true` if the file is deleted when the object is destructed                      |
+| Method           | Description                                                              |
+| ---------------- | ------------------------------------------------------------------------ |
+| `getPath()`      | The absolute path of the file, also returned when cast to a string       |
+| `getBase()`      | The directory that contains the file                                     |
+| `getName()`      | The original name of the file, or a generated one                        |
+| `getSize()`      | The size of the file in bytes                                            |
+| `getType()`      | The `FileType` of the file                                               |
+| `getExtension()` | The extension of the file's type, or `null` if it is unknown             |
+| `getFormat()`    | The MIME type of the file                                                |
+| `getHash()`      | The SHA-256 hash of the file                                             |
+| `getKey()`       | A key derived from the hash and random values, useful for object storage |
+| `isEqual($file)` | `true` if both files have the same hash                                  |
+| `isSame($file)`  | `true` if both files have the same hash and path                         |
+| `exists()`       | `true` if the file exists                                                |
+| `read()`         | The contents of the file                                                 |
+| `toBase64()`     | The contents of the file encoded as base64                               |
+| `toDataUri()`    | The contents of the file encoded as a data URI                           |
+| `delete()`       | Deletes the file, and its base directory if `DataDecoder` created it     |
+| `detach()`       | Makes the caller responsible for deleting the file                       |
+| `isManaged()`    | `true` if the file is deleted when the object is destructed              |
 
-By default, the file and its base directory are deleted when the object is destructed. Call `detach()` to keep them:
+By default, the file is deleted when the object is destructed, along with its base directory if `DataDecoder` created it. Call `detach()` to keep them:
 
 ```php
 $path = $dataDecoder->decode('/path/to/file.pdf')->detach()->getPath();

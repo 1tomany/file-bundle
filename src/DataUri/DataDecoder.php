@@ -11,30 +11,37 @@ use OneToMany\FileBundle\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Uid\Uuid;
+use Uri\InvalidUriException;
+use Uri\Rfc3986\Uri;
 
 use function array_diff;
-use function assert;
+use function basename;
 use function ctype_print;
-use function dirname;
 use function fclose;
 use function filesize;
 use function filter_var;
 use function fopen;
 use function implode;
+use function in_array;
 use function is_dir;
 use function is_file;
 use function is_int;
 use function is_readable;
+use function is_resource;
 use function is_string;
 use function is_writable;
-use function parse_url;
+use function rawurldecode;
 use function sprintf;
+use function str_contains;
+use function str_replace;
 use function stream_get_contents;
 use function stream_get_wrappers;
 use function strlen;
 use function sys_get_temp_dir;
 use function trim;
 
+use const FILTER_NULL_ON_FAILURE;
 use const FILTER_VALIDATE_URL;
 use const PHP_MAXPATHLEN;
 
@@ -53,10 +60,10 @@ final class DataDecoder
      *
      * @var non-empty-string
      */
-    private const string FILE_DIRECTORY = '1tomany-data-uri';
+    private const string FILE_DIRECTORY = '1tomany-files';
 
     /**
-     * @throws InvalidArgumentException when the root directory is an empty string
+     * @throws InvalidArgumentException when the root directory name is empty
      * @throws InvalidArgumentException when the root directory is not writable
      * @throws InvalidArgumentException when the root directory is not an absolute path
      */
@@ -69,7 +76,7 @@ final class DataDecoder
         }
 
         if ('' === $rootDirectory = trim($rootDirectory)) {
-            throw new InvalidArgumentException('The root directory cannot be empty.');
+            throw new InvalidArgumentException('The root directory name cannot be empty.');
         }
 
         if (!is_writable($rootDirectory)) {
@@ -100,10 +107,12 @@ final class DataDecoder
         $dataIsUrl = $dataIsFile = false;
 
         if (strlen($data) <= PHP_MAXPATHLEN) {
-            if (is_file($data)) {
-                $dataIsFile = true;
-            } else {
-                $dataIsUrl = false !== filter_var($data, FILTER_VALIDATE_URL);
+            $dataIsFile = is_file($data);
+
+            if (!$dataIsFile) {
+                $dataIsUrl = null !== filter_var($data, FILTER_VALIDATE_URL, [
+                    'flags' => FILTER_NULL_ON_FAILURE,
+                ]);
             }
         }
 
@@ -120,60 +129,62 @@ final class DataDecoder
         }
 
         // Determine the file name
-        $fileName = trim((string) $name);
+        $name = trim((string) $name);
 
-        // Use the path to generate the file name
-        if ('' === $fileName && $dataIsFile) {
-            $fileName = basename(path: $data);
+        if ('' === $name && $dataIsFile) {
+            $name = basename($data);
         }
 
-        // Use the basename of the path from
-        // the URL to generate the file name
-        if ('' === $fileName && $dataIsUrl) {
-            $urlBits = parse_url(url: $data);
-
-            if (true === isset($urlBits['path'])) {
-                $fileName = basename($urlBits['path']);
+        // File name comes from the URL path
+        if ('' === $name && $dataIsUrl) {
+            try {
+                $name = rawurldecode(new Uri($data)->getPath());
+            } catch (InvalidUriException) {
             }
         }
 
-        $fileName = FilenameHelper::normalize(...[
-            'filename' => trim($fileName),
-        ]);
+        if ('' !== $name && str_contains($name, "\0")) {
+            throw new InvalidArgumentException('The name cannot contain NULL bytes.');
+        }
 
-        // Generate a base directory if a name was found to avoid collisions
-        $fileBase = null !== $fileName ? FilenameHelper::generate(8) : null;
+        // Determine the base filename to avoid malicious names
+        $name = trim(basename(str_replace('\\', '/', $name)));
 
-        // Generate a file name if one was not found
-        $fileName ??= FilenameHelper::generate(12);
+        // The name is not used in the path because filesystems
+        // limit the length and characters a file name can have
+        $fileId = Uuid::v4()->toString();
+
+        if (in_array($name, ['', '.', '..'], true)) {
+            $name = $fileId;
+        }
 
         try {
-            $tempPath = Path::join($this->rootDirectory, self::FILE_DIRECTORY, (string) $fileBase, $fileName);
+            $tempPath = Path::join($this->rootDirectory, self::FILE_DIRECTORY, FilenameHelper::generate(8), $fileId);
         } catch (FilesystemExceptionInterface $e) {
-            throw new RuntimeException('Generating the file path failed.', previous: $e);
         }
 
-        assert('' !== $tempPath, 'An empty file path was generated.');
-
-        // Generate the base directory
-        if (true === isset($fileBase)) {
-            $fileBase = dirname($tempPath);
+        if (isset($e) || !isset($tempPath) || '' === $tempPath) {
+            throw new RuntimeException('Generating a temporary file path failed.', previous: $e ?? null);
         }
+
+        $baseDirectory = Path::getDirectory($tempPath);
 
         if ($dataIsFile || $dataIsUrl) {
             $this->assertStreamsAreRegistered(['http', 'https']);
 
             try {
-                // Copy the source data to the temporary path
+                // Copy the source data to the temporary file
                 $this->filesystem->copy($data, $tempPath, true);
             } catch (FilesystemExceptionInterface $e) {
+                $this->rollback($baseDirectory);
+
                 throw new RuntimeException(sprintf('Copying the %s "%s" to "%s" failed.', $dataIsUrl ? 'URL' : 'file', $data, $tempPath), previous: $e);
             }
         } else {
             $this->assertStreamsAreRegistered(['data', 'file']);
 
             // Read, decode, and stream the data
-            if (!$stream = @fopen($data, 'rb')) {
+            if (false === $stream = @fopen($data, 'rb')) {
                 throw new RuntimeException('Opening a stream to decode the data failed.');
             }
 
@@ -183,51 +194,53 @@ final class DataDecoder
                     throw new RuntimeException('Reading the contents of the stream failed.');
                 }
 
-                // Write the contents of the stream to a temporary file
+                // Write the stream contents to the temporary file
                 $this->filesystem->dumpFile($tempPath, $contents);
             } catch (FilesystemExceptionInterface $e) {
-                $this->rollback($tempPath, $fileBase);
+                $this->rollback($baseDirectory);
 
                 throw new RuntimeException(sprintf('Writing the contents of the stream to the file "%s" failed.', $tempPath), previous: $e);
             } finally {
-                @fclose($stream);
-            }
-        }
-
-        $fileType = null !== $type ?
-            FileType::createFromType($type) :
-            FileType::createFromPath($tempPath);
-
-        if (null !== $extension = $fileType->getExtension()) {
-            if (!Path::hasExtension($tempPath, $extension, true)) {
-                $filePath = sprintf('%s.%s', $tempPath, $extension);
-
-                try {
-                    $this->filesystem->rename($tempPath, $filePath, true);
-                } catch (FilesystemExceptionInterface $e) {
-                    $this->rollback($tempPath, $fileBase);
-
-                    throw new RuntimeException(sprintf('Changing the extension of the file "%s" to "%s" failed.', $fileName, $extension), previous: $e);
+                if (is_resource($stream)) {
+                    @fclose($stream);
                 }
             }
         }
 
-        if (!isset($filePath)) {
-            $filePath = $tempPath;
+        $type = null !== $type ?
+            FileType::createFromType($type) :
+            FileType::createFromPath($tempPath, $name);
+
+        if (null !== $extension = $type->getExtension()) {
+            if ($fileId === $name) {
+                $name = "{$fileId}.{$extension}";
+            }
+
+            $path = Path::changeExtension($tempPath, $extension);
+
+            try {
+                $this->filesystem->rename($tempPath, $path, true);
+            } catch (FilesystemExceptionInterface $e) {
+                $this->rollback($baseDirectory);
+
+                throw new RuntimeException(sprintf('Changing the extension of the file "%s" to "%s" failed.', $name, $extension), previous: $e);
+            }
         }
+
+        $path = isset($path) ? $path : $tempPath;
 
         try {
-            // Attempt to calculate the filesize of the file
-            if (false === $fileSize = @filesize($filePath)) {
-                throw new RuntimeException(sprintf('Reading the size of the file "%s" failed.', $filePath));
+            // Attempt to calculate the size of the file
+            if (false === $size = @filesize($path)) {
+                throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
             }
         } finally {
-            if (!isset($fileSize) || !is_int($fileSize)) {
-                $this->rollback($filePath, $fileBase);
+            if (!isset($size) || !is_int($size)) {
+                $this->rollback($baseDirectory);
             }
         }
 
-        return new TemporaryFile($filePath, $fileBase, basename($filePath), $fileSize, $fileType);
+        return new TemporaryFile($path, $name, $size, $type, ownsBase: true);
     }
 
     #[\NoDiscard('the temporary file is deleted when the returned object is destructed')]
@@ -278,21 +291,11 @@ final class DataDecoder
         }
     }
 
-    private function rollback(?string ...$paths): void
+    private function rollback(string ...$paths): void
     {
-        foreach ($paths as $path) {
-            if (null === $path) {
-                continue;
-            }
-
-            try {
-                $path = Path::canonicalize($path);
-
-                if ($this->filesystem->exists($path)) {
-                    $this->filesystem->remove($path);
-                }
-            } catch (FilesystemExceptionInterface) {
-            }
+        try {
+            $this->filesystem->remove($paths);
+        } catch (FilesystemExceptionInterface) {
         }
     }
 }

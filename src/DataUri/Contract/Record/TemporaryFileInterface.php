@@ -15,14 +15,19 @@ interface TemporaryFileInterface extends \Stringable
     public const int MINIMUM_HASH_LENGTH = 4;
 
     /**
+     * @return non-empty-lowercase-string
+     */
+    public function getHash(): string;
+
+    /**
      * @return non-empty-string
      */
     public function getPath(): string;
 
     /**
-     * @return ?non-empty-string
+     * @return non-empty-string
      */
-    public function getBase(): ?string;
+    public function getBase(): string;
 
     /**
      * @return non-empty-string
@@ -45,11 +50,6 @@ interface TemporaryFileInterface extends \Stringable
      * @return non-empty-lowercase-string
      */
     public function getFormat(): string;
-
-    /**
-     * @return non-empty-lowercase-string
-     */
-    public function getHash(): string;
 
     /**
      * @return non-empty-string

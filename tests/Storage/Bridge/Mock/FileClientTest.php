@@ -40,6 +40,7 @@ final class FileClientTest extends TestCase
             ['https://custom-url.example//', 'file.jpeg', 'https://custom-url.example/file.jpeg'],
             ['https://custom-url.example/', 'ab/12/file.jpeg', 'https://custom-url.example/ab/12/file.jpeg'],
             ['https://custom-url.example/', '/ab/file.jpeg', 'https://custom-url.example/ab/file.jpeg'],
+            ['https://custom-url.example', 'ab/Plan #2?.jpeg', 'https://custom-url.example/ab/Plan%20%232%3F.jpeg'],
         ];
 
         return $provider;
