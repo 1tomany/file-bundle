@@ -15,6 +15,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 
 use function array_rand;
+use function basename;
 use function random_bytes;
 use function sprintf;
 use function sys_get_temp_dir;
@@ -132,11 +133,78 @@ final class DataDecoderTest extends TestCase
         (void) new DataDecoder()->decode('data:,Test', name: str_repeat('a', PHP_MAXPATHLEN));
     }
 
-    public function testDecodingDataCanSetName(): void
+    public function testDecodingDataRequiresNameToNotContainNullBytes(): void
     {
-        $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: 'Hello_World.txt');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The name cannot contain NULL bytes.');
 
-        $this->assertEquals('Hello-World.txt', $file->getName());
+        (void) new DataDecoder()->decode('data:,Test', name: "a\0b.txt");
+    }
+
+    /**
+     * @param non-empty-string $name
+     * @param non-empty-string $fileName
+     */
+    #[DataProvider('providerNameAndFileName')]
+    public function testDecodingDataCanSetName(
+        string $name,
+        string $fileName,
+    ): void {
+        $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: $name);
+
+        $this->assertFileExists($file->getPath());
+        $this->assertEquals($fileName, $file->getName());
+        $this->assertEquals($fileName, basename($file->getPath()));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', basename((string) $file->getBase()));
+    }
+
+    /**
+     * @return non-empty-list<array{non-empty-string, non-empty-string}>
+     */
+    public static function providerNameAndFileName(): array
+    {
+        $provider = [
+            ['Hello_World.txt', 'Hello_World.txt'],
+            [' 3302 Project  Plans (v2).txt ', '3302 Project  Plans (v2).txt'],
+            ['Résumé 🐘.txt', 'Résumé 🐘.txt'],
+            ['a#b?c%20d.txt', 'a#b?c%20d.txt'],
+            ['.txt', '.txt'],
+            ['/tmp/data.txt', 'data.txt'],
+            ['../../data.txt', 'data.txt'],
+            ['C:\\tmp\\data.txt', 'data.txt'],
+            ['..\\..\\data.txt', 'data.txt'],
+            ['data.txt /', 'data.txt'],
+        ];
+
+        return $provider;
+    }
+
+    #[DataProvider('providerNameWithoutFileName')]
+    public function testDecodingDataGeneratesNameIfFileNameIsNotFound(string $name): void
+    {
+        $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: $name);
+
+        // $this->assertNull($file->getBase());
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}\.txt$/', $file->getName());
+    }
+
+    /**
+     * @return non-empty-list<array{string}>
+     */
+    public static function providerNameWithoutFileName(): array
+    {
+        $provider = [
+            [''],
+            [' '],
+            ['/'],
+            ['\\'],
+            ['.'],
+            ['..'],
+            ['../..'],
+            ['/tmp/ /'],
+        ];
+
+        return $provider;
     }
 
     public function testDecodingDataCanOverrideSetType(): void

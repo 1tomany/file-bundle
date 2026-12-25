@@ -48,73 +48,23 @@ final class FilenameHelperTest extends TestCase
         FilenameHelper::generate($filenameLength);
     }
 
-    #[DataProvider('providerFilenameAndNormalizedFilename')]
-    public function testNormalizingFilename(
-        ?string $filename,
-        ?string $normalizedFilename,
-    ): void {
-        $this->assertSame($normalizedFilename, FilenameHelper::normalize($filename));
+    #[DataProvider('providerLength')]
+    public function testGeneratingFilename(int $length): void
+    {
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{'.$length.'}$/', FilenameHelper::generate($length));
     }
 
     /**
-     * @return non-empty-list<array{?string, ?non-empty-string}>
+     * @return non-empty-list<array{positive-int}>
      */
-    public static function providerFilenameAndNormalizedFilename(): array
+    public static function providerLength(): array
     {
         $provider = [
-            [null, null],
-            ['', null],
-            [' ', null],
-            ['/', null],
-            ['-', null],
-            ['_', null],
-            ['\\', null],
-            ['.', null],
-            ['..', null],
-            ['a', 'a'],
-            ['A', 'A'],
-            ['z', 'z'],
-            ['Z', 'Z'],
-            ['0', '0'],
-            ['1', '1'],
-            ['1 ', '1'],
-            [' 1', '1'],
-            [' 1 ', '1'],
-            ['🐘', null],
-            ['.pdf', null],
-            [' .pdf', null],
-            ['/.pdf', null],
-            ['001', '001'],
-            ['/tmp', 'tmp'],
-            ['🐘.php', null],
-            ['C:\\tmp', 'tmp'],
-            ['/tmp/.txt', null],
-            ['@.txt', '@.txt'],
-            ['a.jpeg', 'a.jpeg'],
-            ['a..jpeg', 'a.jpeg'],
-            ['/a.jpeg', 'a.jpeg'],
-            ['a/a.jpeg', 'a.jpeg'],
-            ['~/a.jpeg', 'a.jpeg'],
-            ['a:b.pdf', 'a-b.pdf'],
-            ['C:\\a.jpeg', 'a.jpeg'],
-            ['/tmp/data.txt', 'data.txt'],
-            ['code🐘.php', 'code.php'],
-            ['code🐘-.php', 'code.php'],
-            ['code🐘--.php', 'code.php'],
-            ['🐘-code.php', 'code.php'],
-            ['Ëxclaim.txt', 'xclaim.txt'],
-            ['h..e..llo.txt', 'h.e.llo.txt'],
-            ['hello    .txt', 'hello.txt'],
-            ['hello  @ .txt', 'hello-@.txt'],
-            ['h_e_l_l_o_.txt', 'h-e-l-l-o.txt'],
-            ['hello_world.txt', 'hello-world.txt'],
-            ['hello__world.txt', 'hello-world.txt'],
-            ['hello-.world.txt', 'hello.world.txt'],
-            ['hello_._world.txt', 'hello.world.txt'],
-            ['hello_._._world.txt', 'hello.world.txt'],
-            ['Invoice--OWN3086.pdf', 'Invoice-OWN3086.pdf'],
-            ['preview-2-96x96@70.jpeg', 'preview-2-96x96@70.jpeg'],
-            ['Heating - 2024-11 - Invoice.pdf', 'Heating-2024-11-Invoice.pdf'],
+            [1],
+            [2],
+            [15],
+            [16],
+            [FilenameHelper::MAXIMUM_GENERATED_LENGTH],
         ];
 
         return $provider;

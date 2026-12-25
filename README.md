@@ -151,7 +151,7 @@ The `OneToMany\FileBundle\DataUri\DataDecoder` class has four methods:
 
 Each method returns an object that implements `OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface`.
 
-By default, files are written to a `1tomany-data-uri` directory inside the system's temporary directory. Pass a different root directory, which must be a writable absolute path, to the constructor to change this:
+By default, files are written to a `1tomany-files` directory inside the system's temporary directory. Pass a different root directory, which must be a writable absolute path, to the constructor to change this:
 
 ```php
 $dataDecoder = new DataDecoder(rootDirectory: '/path/to/directory');
@@ -195,7 +195,12 @@ Unrecognized types resolve to `FileType::Other`, which has the MIME type `applic
 
 Providing `$name` is useful for handling file uploads where the original filename is preferred over the random one PHP assigns. If it is empty, the name is taken from the file or URL path, and a random name is generated if that is not possible.
 
-Names are normalized: characters other than ASCII letters, numbers, `@`, and `.` are replaced with hyphens, and the type's extension is appended if it is missing. For example, `hello_world.txt` becomes `hello-world.txt`.
+Names are kept as they are, except that any directories and surrounding whitespace are removed, and the type's extension is appended if it is missing. For example, `/tmp/Project Plans` becomes `Project Plans.pdf` if the file is a PDF. An `InvalidArgumentException` is thrown if the name contains a `NULL` byte.
+
+Generated names and base directories are 16 random hexadecimal characters.
+
+> [!WARNING]
+> A name can contain any other character, including spaces, quotes, and HTML. Escape it before using it in a URL, a page, or a shell command.
 
 #### `decodeBase64()`
 

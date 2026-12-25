@@ -7,10 +7,14 @@ use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Storage\Contract\Client\FileClientInterface;
 use OneToMany\FileBundle\Storage\Resource\File\UploadResponse;
 
+use function array_map;
+use function explode;
+use function implode;
 use function is_file;
 use function is_readable;
 use function ltrim;
 use function mime_content_type;
+use function rawurlencode;
 use function rtrim;
 use function sprintf;
 use function strtolower;
@@ -130,6 +134,10 @@ abstract readonly class AbstractFileClient implements FileClientInterface
     ): string {
         $customUrl = rtrim(trim((string) $this->customUrl), '/');
 
-        return '' !== $customUrl ? "{$customUrl}/{$key}" : $url;
+        if ('' === $customUrl) {
+            return $url;
+        }
+
+        return sprintf('%s/%s', $customUrl, implode('/', array_map(rawurlencode(...), explode('/', $key))));
     }
 }

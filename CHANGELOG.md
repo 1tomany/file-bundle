@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()`, `getPath()`, and `getKey()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.
+- Removed the `FilenameHelper::normalize()` method
+- `FilenameHelper::generate()` returns lowercase hexadecimal characters to avoid generating real words
+- Generated names and base directories are now 16 characters instead of 12 and 8
+- `DataDecoder` throws an `InvalidArgumentException` if the name contains a `NULL` byte
+- The key is now encoded in the URL returned by `upload()` when the `custom_url` option is used
+
 ## 0.1.0
 
 This release merges the `1tomany/storage-bundle` package into the bundle. Its namespace changed from `OneToMany\StorageBundle` to `OneToMany\FileBundle\Storage`. It is disabled unless it is configured, but every application now needs the `simplexml` extension and will install the `symfony/http-client` package.
