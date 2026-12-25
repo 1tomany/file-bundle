@@ -11,6 +11,7 @@ use OneToMany\FileBundle\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Uid\Uuid;
 use Uri\InvalidUriException;
 use Uri\Rfc3986\Uri;
 
@@ -31,6 +32,7 @@ use function is_string;
 use function is_writable;
 use function sprintf;
 use function str_contains;
+use function str_replace;
 use function stream_get_contents;
 use function stream_get_wrappers;
 use function strlen;
@@ -135,7 +137,7 @@ final class DataDecoder
         if ('' === $name && $dataIsUrl) {
             try {
                 $name = new Uri($data)->getPath();
-            } catch (InvalidUriException $e) {
+            } catch (InvalidUriException) {
             }
         }
 
@@ -144,13 +146,11 @@ final class DataDecoder
         }
 
         // Determine the base filename to avoid malicious names
-        if ('' !== $name = Path::normalize($name)) {
-            $name = trim(basename($name));
-        }
+        $name = trim(basename(str_replace('\\', '/', $name)));
 
         // Generate a random file name if necessary
         if (in_array($name, ['', '.', '..'], true)) {
-            $name = FilenameHelper::generate(16);
+            $name = Uuid::v4()->toString();
         }
 
         try {
@@ -229,11 +229,11 @@ final class DataDecoder
             }
         } finally {
             if (!isset($size) || !is_int($size)) {
-                $this->rollback($path, $baseDirectory);
+                $this->rollback($baseDirectory);
             }
         }
 
-        return new TemporaryFile($path, $baseDirectory, $size, $type);
+        return new TemporaryFile($path, $name, $size, $type, ownsBase: true);
     }
 
     #[\NoDiscard('the temporary file is deleted when the returned object is destructed')]

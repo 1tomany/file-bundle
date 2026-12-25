@@ -47,7 +47,8 @@ Every method in `DataDecoder` ends in `decode()`, which writes the data to a tem
 
 - Add `#[\NoDiscard]` to any method in `DataDecoder` that returns a temporary file because the file is deleted if the object is not used.
 - `decode()` ignores the MIME type declared in a data URI. The type is detected from the file when `$type` is `null`, but an empty string resolves to `FileType::Other`.
-- Files with a provided or resolved name are written to their own randomly named directory, called the base, to avoid collisions. Files with a generated name do not have one.
+- Every file is written to its own randomly named directory, called the base, to avoid collisions.
+- `TemporaryFile` must only delete the base when `$ownsBase` is `true`. Otherwise, the base can be a directory it didn't create, like the system's temporary directory.
 - Throw an `InvalidArgumentException` when an argument is invalid and a `RuntimeException` when an operation fails.
 
 To add a file type:

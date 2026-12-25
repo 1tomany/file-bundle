@@ -195,9 +195,9 @@ Unrecognized types resolve to `FileType::Other`, which has the MIME type `applic
 
 Providing `$name` is useful for handling file uploads where the original filename is preferred over the random one PHP assigns. If it is empty, the name is taken from the file or URL path, and a random name is generated if that is not possible.
 
-Names are kept as they are, except that any directories and surrounding whitespace are removed, and the type's extension is appended if it is missing. For example, `/tmp/Project Plans` becomes `Project Plans.pdf` if the file is a PDF. An `InvalidArgumentException` is thrown if the name contains a `NULL` byte.
+Names are kept as they are, except that any directories and surrounding whitespace are removed. The extension of the path is changed to match the type, but the name is not. For example, a PDF named `/tmp/Project Plans` has the name `Project Plans` and a path ending in `Project Plans.pdf`. An `InvalidArgumentException` is thrown if the name contains a `NULL` byte.
 
-Generated names and base directories are 16 random hexadecimal characters.
+Generated names are a random UUID.
 
 > [!WARNING]
 > A name can contain any other character, including spaces, quotes, and HTML. Escape it before using it in a URL, a page, or a shell command.
@@ -245,28 +245,28 @@ $file = $dataDecoder->fromMarkdown('**Hello, world!**', 'hello.md');
 
 ### Temporary files
 
-| Method           | Description                                                                      |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `getPath()`      | The absolute path of the file, also returned when cast to a string               |
-| `getBase()`      | The directory created for a named file, or `null` if the name was generated      |
-| `getName()`      | The name of the file                                                             |
-| `getSize()`      | The size of the file in bytes                                                    |
-| `getType()`      | The `FileType` of the file                                                       |
-| `getExtension()` | The extension of the file's type, or `null` if it is unknown                     |
-| `getFormat()`    | The MIME type of the file                                                        |
-| `getHash()`      | The SHA-256 hash of the file                                                     |
-| `getKey()`       | A key derived from the hash, base directory, and name, useful for object storage |
-| `isEqual($file)` | `true` if both files have the same hash                                          |
-| `isSame($file)`  | `true` if both files have the same hash and path                                 |
-| `exists()`       | `true` if the file exists                                                        |
-| `read()`         | The contents of the file                                                         |
-| `toBase64()`     | The contents of the file encoded as base64                                       |
-| `toDataUri()`    | The contents of the file encoded as a data URI                                   |
-| `delete()`       | Deletes the file and its base directory                                          |
-| `detach()`       | Makes the caller responsible for deleting the file                               |
-| `isManaged()`    | `true` if the file is deleted when the object is destructed                      |
+| Method           | Description                                                              |
+| ---------------- | ------------------------------------------------------------------------ |
+| `getPath()`      | The absolute path of the file, also returned when cast to a string       |
+| `getBase()`      | The directory that contains the file                                     |
+| `getName()`      | The original name of the file, or a generated one                        |
+| `getSize()`      | The size of the file in bytes                                            |
+| `getType()`      | The `FileType` of the file                                               |
+| `getExtension()` | The extension of the file's type, or `null` if it is unknown             |
+| `getFormat()`    | The MIME type of the file                                                |
+| `getHash()`      | The SHA-256 hash of the file                                             |
+| `getKey()`       | A key derived from the hash and random values, useful for object storage |
+| `isEqual($file)` | `true` if both files have the same hash                                  |
+| `isSame($file)`  | `true` if both files have the same hash and path                         |
+| `exists()`       | `true` if the file exists                                                |
+| `read()`         | The contents of the file                                                 |
+| `toBase64()`     | The contents of the file encoded as base64                               |
+| `toDataUri()`    | The contents of the file encoded as a data URI                           |
+| `delete()`       | Deletes the file, and its base directory if `DataDecoder` created it     |
+| `detach()`       | Makes the caller responsible for deleting the file                       |
+| `isManaged()`    | `true` if the file is deleted when the object is destructed              |
 
-By default, the file and its base directory are deleted when the object is destructed. Call `detach()` to keep them:
+By default, the file is deleted when the object is destructed, along with its base directory if `DataDecoder` created it. Call `detach()` to keep them:
 
 ```php
 $path = $dataDecoder->decode('/path/to/file.pdf')->detach()->getPath();

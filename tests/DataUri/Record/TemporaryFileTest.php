@@ -11,10 +11,15 @@ use OneToMany\FileBundle\Exception\RuntimeException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Uid\Uuid;
 
 use function base64_encode;
 use function basename;
 use function realpath;
+use function substr;
+use function sys_get_temp_dir;
+use function uniqid;
 
 #[Group('UnitTests')]
 #[Group('DataUriTests')]
@@ -68,15 +73,21 @@ final class TemporaryFileTest extends TestCase
         new TemporaryFile($path, 'missing.pdf', 10391, FileType::Pdf);
     }
 
-    public function _testConstructorGeneratesKeyWithBaseWhenBaseIsNotEmpty(): void
+    public function testConstructorGeneratesKey(): void
     {
         $file = $this->decodeFile('php-logo.png');
-        $this->assertFileExists($file->getPath());
 
-        $this->assertDirectoryExists($file->getBase());
+        $hash = $file->getHash();
 
-        $base = basename($file->getBase());
-        $this->assertStringContainsString($base, $file->getKey());
+        $this->assertMatchesRegularExpression('#^'.substr($hash, 0, 2).'/'.substr($hash, 2, 2).'/[0-9a-f]{8}/[0-9a-f-]{36}\.png$#', $file->getKey());
+        $this->assertStringNotContainsString(basename($file->getBase()), $file->getKey());
+    }
+
+    public function testConstructorGeneratesKeyWithoutExtensionWhenTypeHasNone(): void
+    {
+        $file = new DataDecoder()->decode('data:,Test', FileType::Other);
+
+        $this->assertTrue(Uuid::isValid(basename($file->getKey())));
     }
 
     public function testDestructorDeletesTemporaryFile(): void
@@ -106,6 +117,24 @@ final class TemporaryFileTest extends TestCase
 
         $this->assertFileDoesNotExist($file->getPath());
         $this->assertDirectoryDoesNotExist($file->getBase());
+    }
+
+    public function testDeletingFileDoesNotDeleteBaseItDoesNotOwn(): void
+    {
+        $directory = Path::join(sys_get_temp_dir(), uniqid('file-bundle-', true));
+
+        $filesystem = new Filesystem();
+        $filesystem->dumpFile($directory.'/file.txt', 'Hello, world!');
+        $filesystem->dumpFile($directory.'/other.txt', 'Hello, world!');
+
+        try {
+            new TemporaryFile($directory.'/file.txt', 'file.txt', 13, FileType::Txt)->delete();
+
+            $this->assertFileDoesNotExist($directory.'/file.txt');
+            $this->assertFileExists($directory.'/other.txt');
+        } finally {
+            $filesystem->remove($directory);
+        }
     }
 
     public function testToStringReturnsPath(): void

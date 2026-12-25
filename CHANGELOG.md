@@ -2,10 +2,17 @@
 
 ## 0.2.0
 
-- **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()`, `getPath()`, and `getKey()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.
+- **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()` and `getPath()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.
 - Removed the `FilenameHelper::normalize()` method
 - `FilenameHelper::generate()` returns lowercase hexadecimal characters to avoid generating real words
-- Generated names and base directories are now 16 characters instead of 12 and 8
+- **`getName()` no longer adds or changes the extension.** Only the extension of the path is changed to match the type, so a PDF named `Project Plans` has a path ending in `Project Plans.pdf`.
+- **`getKey()` no longer contains the name of the file or its base directory.** They are replaced with 8 random hexadecimal characters and a random UUID, followed by the type's extension, so the key is different for every `TemporaryFile` object.
+- Generated names are now a UUID
+- Every file created by `DataDecoder` has its own base directory, and `getBase()` never returns `null`
+- Removed the `TemporaryFile::fromPath()` method. Use the constructor instead, or `DataDecoder::decode()` to make a temporary copy of a file.
+- Removed the `$base` argument from the constructor of `TemporaryFile`. The base directory is the one that contains the file, and is only deleted if the new `$ownsBase` argument of the constructor is `true`.
+- Changed the directory where temporary files are stored from `1tomany-data-uri` to `1tomany-files`
+- Added the `symfony/uid` package
 - `DataDecoder` throws an `InvalidArgumentException` if the name contains a `NULL` byte
 - The key is now encoded in the URL returned by `upload()` when the `custom_url` option is used
 

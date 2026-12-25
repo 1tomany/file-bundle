@@ -11,11 +11,10 @@ use OneToMany\FileBundle\Exception\RuntimeException;
 use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Uid\Uuid;
 
-use function array_push;
 use function file_exists;
 use function file_get_contents;
-use function filesize;
 use function hash_file;
 use function implode;
 use function is_dir;
@@ -60,6 +59,8 @@ class TemporaryFile implements TemporaryFileInterface
     private readonly string $key;
 
     /**
+     * @param bool $ownsBase if true, the base directory and everything in it is deleted with the file
+     *
      * @throws InvalidArgumentException when the path is empty
      * @throws InvalidArgumentException when the path is a directory or a link
      * @throws InvalidArgumentException when the name is empty
@@ -73,6 +74,7 @@ class TemporaryFile implements TemporaryFileInterface
         int $size,
         FileType $type,
         private bool $isManaged = true,
+        private readonly bool $ownsBase = false,
     ) {
         $path = Path::canonicalize($path);
 
@@ -108,20 +110,16 @@ class TemporaryFile implements TemporaryFileInterface
         }
 
         // Generate the remote storage key
-        $key = implode('/', [substr($hash, 0, 2), substr($hash, 2, 2), basename($base), FilenameHelper::generate(16)]).'.'.$type->getExtension();
-        //         $keyBits = [substr($hash, 0, 2)];
-        //
-        //         if ($bit2 = substr($hash, 2, 2)) {
-        //             array_push($keyBits, $bit2);
-        //         }
-        //
-        //         if ($base = trim((string) $base)) {
-        //             if ($base = basename($base)) {
-        //                 array_push($keyBits, $base);
-        //             }
-        //         }
+        $key = implode('/', [
+            substr($hash, 0, 2),
+            substr($hash, 2, 2),
+            FilenameHelper::generate(8),
+            Uuid::v4()->toString(),
+        ]);
 
-        // return implode('/', [...$keyBits, ...[$name]]);
+        if (null !== $extension = $type->getExtension()) {
+            $key = "{$key}.{$extension}";
+        }
 
         $this->hash = $hash;
         $this->path = $path;
@@ -129,8 +127,7 @@ class TemporaryFile implements TemporaryFileInterface
         $this->name = $name;
         $this->size = $size;
         $this->type = $type;
-
-        $this->key = $key; // this->generateKey($this->getHash(), $this->getBase(), $this->getName());
+        $this->key = $key;
     }
 
     /**
@@ -148,21 +145,6 @@ class TemporaryFile implements TemporaryFileInterface
     public function __toString(): string
     {
         return $this->getPath();
-    }
-
-    public static function fromPath(
-        string $path,
-        ?string $name = null,
-    ): self {
-        if ('' !== $name = trim((string) $name)) {
-            $name = basename(Path::normalize($path));
-        }
-
-        if (false === $size = @filesize($path)) {
-            throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
-        }
-
-        return new TemporaryFile($path, $name, $size, FileType::createFromPath($path));
     }
 
     /**
@@ -351,7 +333,7 @@ class TemporaryFile implements TemporaryFileInterface
         }
 
         try {
-            new Filesystem()->remove($this->base);
+            new Filesystem()->remove($this->ownsBase ? $this->base : $this->path);
         } catch (FilesystemExceptionInterface $e) {
         }
 

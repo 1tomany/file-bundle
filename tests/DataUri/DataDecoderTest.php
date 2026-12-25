@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Uid\Uuid;
 
 use function array_rand;
 use function basename;
@@ -155,7 +156,7 @@ final class DataDecoderTest extends TestCase
         $this->assertFileExists($file->getPath());
         $this->assertEquals($fileName, $file->getName());
         $this->assertEquals($fileName, basename($file->getPath()));
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', basename((string) $file->getBase()));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{8}$/', basename($file->getBase()));
     }
 
     /**
@@ -184,8 +185,8 @@ final class DataDecoderTest extends TestCase
     {
         $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: $name);
 
-        // $this->assertNull($file->getBase());
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}\.txt$/', $file->getName());
+        $this->assertTrue(Uuid::isValid($file->getName()));
+        $this->assertEquals($file->getName().'.txt', basename($file->getPath()));
     }
 
     /**
@@ -205,6 +206,18 @@ final class DataDecoderTest extends TestCase
         ];
 
         return $provider;
+    }
+
+    public function testDecodingUrlThatIsNotValidUriGeneratesName(): void
+    {
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->expects($this->once())->method('copy')->willReturnCallback(static function (string $originFile, string $targetFile): void {
+            new Filesystem()->dumpFile($targetFile, 'Hello, world!');
+        });
+
+        $file = new DataDecoder($filesystem)->decode('https://example.com/a|b.txt', FileType::Other);
+
+        $this->assertTrue(Uuid::isValid($file->getName()));
     }
 
     public function testDecodingDataCanOverrideSetType(): void
@@ -377,11 +390,12 @@ final class DataDecoderTest extends TestCase
         $this->assertNotEmpty(new DataDecoder()->decodeText('Hello, world!', name: '')->getName());
     }
 
-    public function testDecodingTextDataAppendsTextExtensionIfNameProvidedWithoutOne(): void
+    public function testDecodingTextDataOnlyChangesExtensionOfPath(): void
     {
         $file = new DataDecoder()->decodeText('Hello, world!', name: 'example.test');
 
-        $this->assertEquals('example.test.txt', $file->getName());
+        $this->assertEquals('example.test', $file->getName());
+        $this->assertEquals('example.txt', basename($file->getPath()));
     }
 
     public function testDecodingTextData(): void
@@ -413,31 +427,33 @@ final class DataDecoderTest extends TestCase
 
         $this->assertFileExists($file->getPath());
         $this->assertNotNull($type->getExtension());
-        $this->assertStringEndsWith($type->getExtension(), $file->getName());
+        $this->assertEquals('HelloWorld', $file->getName());
+        $this->assertStringEndsWith($type->getExtension(), $file->getPath());
     }
 
     /**
      * @param non-empty-string $name
-     * @param non-empty-string $nameWithExtension
+     * @param non-empty-string $pathName
      */
-    #[DataProvider('providerMarkdownNameAndNameWithExtension')]
-    public function testFromMarkdownAppendsExtensionIfNeeded(
+    #[DataProvider('providerMarkdownNameAndPathName')]
+    public function testFromMarkdownOnlyChangesExtensionOfPath(
         string $name,
-        string $nameWithExtension,
+        string $pathName,
     ): void {
         $file = new DataDecoder()->fromMarkdown('# Example', name: $name);
 
-        $this->assertEquals($nameWithExtension, $file->getName());
+        $this->assertEquals($name, $file->getName());
+        $this->assertEquals($pathName, basename($file->getPath()));
     }
 
     /**
      * @return list<array{0: non-empty-string, 1: non-empty-string}>
      */
-    public static function providerMarkdownNameAndNameWithExtension(): array
+    public static function providerMarkdownNameAndPathName(): array
     {
         $provider = [
             ['example', 'example.md'],
-            ['example.txt', 'example.txt.md'],
+            ['example.txt', 'example.md'],
             ['example.MD', 'example.MD'],
         ];
 

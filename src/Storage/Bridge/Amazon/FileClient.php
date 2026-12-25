@@ -2,6 +2,7 @@
 
 namespace OneToMany\FileBundle\Storage\Bridge\Amazon;
 
+use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\DataUri\Record\TemporaryFile;
 use OneToMany\FileBundle\Exception\RuntimeException;
@@ -14,6 +15,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
 
 use function basename;
+use function filesize;
 use function is_dir;
 use function is_writable;
 use function sprintf;
@@ -90,13 +92,17 @@ final readonly class FileClient extends AbstractFileClient
 
         try {
             $this->s3Client->getObject($this->bucket, $key, $path);
+
+            if (false === $size = @filesize($path)) {
+                throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
+            }
         } catch (\Exception $e) {
             $filesystem->remove($path);
 
             throw new RuntimeException(sprintf('Downloading the file "%s" failed.', $key), previous: $e);
         }
 
-        return TemporaryFile::fromPath($path, name: basename($key));
+        return new TemporaryFile($path, basename($key), $size, FileType::createFromPath($path));
     }
 
     /**
