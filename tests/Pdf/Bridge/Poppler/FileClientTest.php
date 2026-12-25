@@ -91,7 +91,7 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, int}>
+     * @return list<array{non-empty-string, int}>
      */
     public static function providerPathAndPageCount(): array
     {
