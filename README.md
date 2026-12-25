@@ -195,9 +195,9 @@ Unrecognized types resolve to `FileType::Other`, which has the MIME type `applic
 
 Providing `$name` is useful for handling file uploads where the original filename is preferred over the random one PHP assigns. If it is empty, the name is taken from the file or URL path, and a random name is generated if that is not possible.
 
-Names are kept as they are, except that any directories and surrounding whitespace are removed. The extension of the path is changed to match the type, but the name is not. For example, a PDF named `/tmp/Project Plans` has the name `Project Plans` and a path ending in `Project Plans.pdf`. An `InvalidArgumentException` is thrown if the name contains a `NULL` byte.
+Names are kept as they are, except that any directories and surrounding whitespace are removed. Names taken from a URL are also decoded, so `My%20File.txt` becomes `My File.txt`. An `InvalidArgumentException` is thrown if the name contains a `NULL` byte. Generated names are a random UUID.
 
-Generated names are a random UUID.
+The name is only returned by `getName()`. The name of the file on disk is a random UUID followed by the type's extension, if it has one. For example, a PDF named `/tmp/Project Plans` has the name `Project Plans` and a path like `/tmp/1tomany-files/1a2b3c4d/0b3f8f5e-6c1d-4a57-9e0b-2f4d8c7a6b19.pdf`. Provide `$name` again if you decode the path of a temporary file and want to keep its name.
 
 > [!WARNING]
 > A name can contain any other character, including spaces, quotes, and HTML. Escape it before using it in a URL, a page, or a shell command.

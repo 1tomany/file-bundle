@@ -18,17 +18,21 @@ use Symfony\Component\Uid\Uuid;
 use function array_rand;
 use function basename;
 use function random_bytes;
+use function setlocale;
 use function sprintf;
+use function str_repeat;
 use function sys_get_temp_dir;
+
+use const LC_CTYPE;
 
 #[Group('UnitTests')]
 #[Group('DataUriTests')]
 final class DataDecoderTest extends TestCase
 {
-    public function testConstructorRequiresNonEmptyRootDirectory(): void
+    public function testConstructorRequiresNonEmptyRootDirectoryName(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The root directory cannot be empty.');
+        $this->expectExceptionMessageIs('The root directory name cannot be empty.');
 
         new DataDecoder(rootDirectory: ' ');
     }
@@ -126,12 +130,15 @@ final class DataDecoderTest extends TestCase
         (void) new DataDecoder($filesystem)->decode(__DIR__.'/../../data/files/github-links.pdf');
     }
 
-    public function testDecodingDataRequiresPathToNotBeTooLong(): void
+    public function testDecodingDataRequiresWritingStreamToTemporaryFile(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageMatches('/^Writing the contents of the stream to the file (.+) failed.$/');
 
-        (void) new DataDecoder()->decode('data:,Test', name: str_repeat('a', PHP_MAXPATHLEN));
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->expects($this->once())->method('dumpFile')->willThrowException(new IOException('Error'));
+
+        (void) new DataDecoder($filesystem)->decode('data:,Test');
     }
 
     public function testDecodingDataRequiresNameToNotContainNullBytes(): void
@@ -155,7 +162,7 @@ final class DataDecoderTest extends TestCase
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($fileName, $file->getName());
-        $this->assertEquals($fileName, basename($file->getPath()));
+        $this->assertTrue(Uuid::isValid(basename($file->getPath(), '.txt')));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}$/', basename($file->getBase()));
     }
 
@@ -175,6 +182,10 @@ final class DataDecoderTest extends TestCase
             ['C:\\tmp\\data.txt', 'data.txt'],
             ['..\\..\\data.txt', 'data.txt'],
             ['data.txt /', 'data.txt'],
+            ['Report v1.2', 'Report v1.2'],
+            [str_repeat('é', 60).'.txt', str_repeat('é', 60).'.txt'],
+            [str_repeat('漢', 90).'.txt', str_repeat('漢', 90).'.txt'],
+            [str_repeat('a', 300).'.txt', str_repeat('a', 300).'.txt'],
         ];
 
         return $provider;
@@ -208,22 +219,91 @@ final class DataDecoderTest extends TestCase
         return $provider;
     }
 
+    public function testDecodingTemporaryFileWithUnicodeName(): void
+    {
+        $locale = setlocale(LC_CTYPE, '0');
+        $this->assertIsString($locale);
+
+        setlocale(LC_CTYPE, 'C');
+
+        try {
+            $file = new DataDecoder()->decode('data:,Test', name: 'Résumé.txt');
+
+            $this->assertTrue($file->isEqual(new DataDecoder()->decode($file)));
+        } finally {
+            setlocale(LC_CTYPE, $locale);
+        }
+    }
+
+    /**
+     * @param non-empty-string $name
+     */
+    #[DataProvider('providerNameAndType')]
+    public function testDecodingDataKeepsOldExtensions(
+        string $name,
+        FileType $type,
+    ): void {
+        $file = new DataDecoder()->decode('data:,Test', name: $name);
+
+        $this->assertSame($type, $file->getType());
+        $this->assertNotNull($type->getExtension());
+        $this->assertStringEndsWith('.'.$type->getExtension(), $file->getPath());
+    }
+
+    /**
+     * @return non-empty-list<array{non-empty-string, FileType}>
+     */
+    public static function providerNameAndType(): array
+    {
+        $provider = [
+            ['index.htm', FileType::Htm],
+            ['photo.jpg', FileType::Jpg],
+            ['PHOTO.JPG', FileType::Jpg],
+        ];
+
+        return $provider;
+    }
+
+    /**
+     * @param non-empty-string $url
+     * @param non-empty-string $name
+     */
+    #[DataProvider('providerUrlAndName')]
+    public function testDecodingUrlDecodesName(
+        string $url,
+        string $name,
+    ): void {
+        $this->assertEquals($name, new DataDecoder($this->createUrlFilesystem())->decode($url)->getName());
+    }
+
+    /**
+     * @return non-empty-list<array{non-empty-string, non-empty-string}>
+     */
+    public static function providerUrlAndName(): array
+    {
+        $provider = [
+            ['https://example.com/file.txt?id=1', 'file.txt'],
+            ['https://example.com/My%20File.txt', 'My File.txt'],
+            ['https://example.com/a+b.txt', 'a+b.txt'],
+            ['https://example.com/R%C3%A9sum%C3%A9.txt', 'Résumé.txt'],
+            ['https://example.com/..%2F..%2Fdata.txt', 'data.txt'],
+            ['https://example.com/..%5Cdata.txt', 'data.txt'],
+        ];
+
+        return $provider;
+    }
+
+    public function testDecodingUrlRequiresNameToNotContainNullBytes(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The name cannot contain NULL bytes.');
+
+        (void) new DataDecoder($this->createStub(Filesystem::class))->decode('https://example.com/a%00b.txt');
+    }
+
     public function testDecodingUrlThatIsNotValidUriGeneratesName(): void
     {
-        $filesystem = $this->createMock(Filesystem::class);
-        $filesystem
-            ->expects($this->once())
-            ->method('copy')
-            ->willReturnCallback(
-                static function (
-                    string $originFile,
-                    string $targetFile,
-                ): void {
-                    new Filesystem()->dumpFile($targetFile, 'Hello, world!');
-                },
-            );
-
-        $file = new DataDecoder($filesystem)->decode('https://example.com/a|b.txt', FileType::Other);
+        $file = new DataDecoder($this->createUrlFilesystem())->decode('https://example.com/a|b.txt', FileType::Other);
 
         $this->assertTrue(Uuid::isValid($file->getName()));
     }
@@ -416,12 +496,12 @@ final class DataDecoderTest extends TestCase
         $this->assertNotEmpty(new DataDecoder()->decodeText('Hello, world!', name: '')->getName());
     }
 
-    public function testDecodingTextDataOnlyChangesExtensionOfPath(): void
+    public function testDecodingTextDataDoesNotChangeExtensionOfName(): void
     {
         $file = new DataDecoder()->decodeText('Hello, world!', name: 'example.test');
 
         $this->assertEquals('example.test', $file->getName());
-        $this->assertEquals('example.txt', basename($file->getPath()));
+        $this->assertTrue(Uuid::isValid(basename($file->getPath(), '.txt')));
     }
 
     public function testDecodingTextData(): void
@@ -459,35 +539,56 @@ final class DataDecoderTest extends TestCase
 
     /**
      * @param non-empty-string $name
-     * @param non-empty-string $pathName
      */
-    #[DataProvider('providerMarkdownNameAndPathName')]
-    public function testFromMarkdownOnlyChangesExtensionOfPath(
-        string $name,
-        string $pathName,
-    ): void {
+    #[DataProvider('providerMarkdownName')]
+    public function testFromMarkdownDoesNotChangeExtensionOfName(string $name): void
+    {
         $file = new DataDecoder()->fromMarkdown('# Example', name: $name);
 
         $this->assertEquals($name, $file->getName());
-        $this->assertEquals($pathName, basename($file->getPath()));
+        $this->assertTrue(Uuid::isValid(basename($file->getPath(), '.md')));
     }
 
     /**
-     * @return list<
-     *   array{
-     *     0: non-empty-string,
-     *     1: non-empty-string,
-     *   },
-     * >
+     * @return non-empty-list<array{non-empty-string}>
      */
-    public static function providerMarkdownNameAndPathName(): array
+    public static function providerMarkdownName(): array
     {
         $provider = [
-            ['example', 'example.md'],
-            ['example.txt', 'example.md'],
-            ['example.MD', 'example.MD'],
+            ['example'],
+            ['example.txt'],
+            ['example.MD'],
         ];
 
         return $provider;
+    }
+
+    private function createUrlFilesystem(): Filesystem
+    {
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem
+            ->expects($this->once())
+            ->method('copy')
+            ->willReturnCallback(
+                static function (
+                    string $originFile,
+                    string $targetFile,
+                ): void {
+                    new Filesystem()->dumpFile($targetFile, 'Hello, world!');
+                },
+            );
+
+        $filesystem
+            ->method('rename')
+            ->willReturnCallback(
+                static function (
+                    string $origin,
+                    string $target,
+                ): void {
+                    new Filesystem()->rename($origin, $target);
+                },
+            );
+
+        return $filesystem;
     }
 }

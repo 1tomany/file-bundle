@@ -2,15 +2,18 @@
 
 ## 0.2.0
 
-- **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()` and `getPath()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.
+- **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.
+- **`getPath()` no longer contains the name of the file.** Files created by `DataDecoder` are stored as a random UUID followed by the type's extension, if it has one. Use `getName()` instead of the basename of the path. This includes the `getName()` method of the object returned when a PDF is read, because it is the basename of the path. Provide the `$name` argument if you decode the path of a temporary file and want to keep its name.
+- Names taken from a URL are decoded, so `My%20File.txt` becomes `My File.txt`
+- Added the optional `$name` argument to `FileType::createFromPath()`, which is used instead of the path to find the `.htm` and `.jpg` extensions
 - Removed the `FilenameHelper::normalize()` method
 - `FilenameHelper::generate()` returns lowercase hexadecimal characters to avoid generating real words
-- **`getName()` no longer adds or changes the extension.** Only the extension of the path is changed to match the type, so a PDF named `Project Plans` has a path ending in `Project Plans.pdf`.
+- **`getName()` no longer adds the type's extension.** A PDF named `Project Plans` keeps that name, and only its path ends in `.pdf`.
 - **`getKey()` no longer contains the name of the file or its base directory.** They are replaced with 8 random hexadecimal characters and a random UUID, followed by the type's extension, so the key is different for every `TemporaryFile` object.
 - Generated names are now a UUID
 - Every file created by `DataDecoder` has its own base directory, and `getBase()` never returns `null`
 - Removed the `TemporaryFile::fromPath()` method. Use the constructor instead, or `DataDecoder::decode()` to make a temporary copy of a file.
-- Removed the `$base` argument from the constructor of `TemporaryFile`. The base directory is the one that contains the file, and is only deleted if the new `$ownsBase` argument of the constructor is `true`.
+- Removed the `$base` argument from the constructor of `TemporaryFile`. The base directory is the one that contains the file, and is only deleted if the new `$ownsBase` argument of the constructor is `true`. The path must include a directory, so `file.txt` is no longer valid, but `/path/to/file.txt` is.
 - Changed the directory where temporary files are stored from `1tomany-data-uri` to `1tomany-files`
 - Added the `symfony/uid` package
 - `DataDecoder` throws an `InvalidArgumentException` if the name contains a `NULL` byte

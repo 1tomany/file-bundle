@@ -46,6 +46,14 @@ final class TemporaryFileTest extends TestCase
         new TemporaryFile($path, 'php-logo.png', 10289, FileType::Png);
     }
 
+    public function testConstructorRequiresPathToHaveDirectory(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The base directory cannot be empty.');
+
+        new TemporaryFile('php-logo.png', 'php-logo.png', 10289, FileType::Png);
+    }
+
     public function testConstructorRequiresNonEmptyName(): void
     {
         $this->expectException(InvalidArgumentException::class);

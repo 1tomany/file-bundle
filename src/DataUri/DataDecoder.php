@@ -16,6 +16,7 @@ use Uri\InvalidUriException;
 use Uri\Rfc3986\Uri;
 
 use function array_diff;
+use function basename;
 use function ctype_print;
 use function fclose;
 use function filesize;
@@ -30,6 +31,7 @@ use function is_readable;
 use function is_resource;
 use function is_string;
 use function is_writable;
+use function rawurldecode;
 use function sprintf;
 use function str_contains;
 use function str_replace;
@@ -61,7 +63,7 @@ final class DataDecoder
     private const string FILE_DIRECTORY = '1tomany-files';
 
     /**
-     * @throws InvalidArgumentException when the root directory is an empty string
+     * @throws InvalidArgumentException when the root directory name is empty
      * @throws InvalidArgumentException when the root directory is not writable
      * @throws InvalidArgumentException when the root directory is not an absolute path
      */
@@ -74,7 +76,7 @@ final class DataDecoder
         }
 
         if ('' === $rootDirectory = trim($rootDirectory)) {
-            throw new InvalidArgumentException('The root directory cannot be empty.');
+            throw new InvalidArgumentException('The root directory name cannot be empty.');
         }
 
         if (!is_writable($rootDirectory)) {
@@ -136,7 +138,7 @@ final class DataDecoder
         // File name comes from the URL path
         if ('' === $name && $dataIsUrl) {
             try {
-                $name = new Uri($data)->getPath();
+                $name = rawurldecode(new Uri($data)->getPath());
             } catch (InvalidUriException) {
             }
         }
@@ -148,13 +150,16 @@ final class DataDecoder
         // Determine the base filename to avoid malicious names
         $name = trim(basename(str_replace('\\', '/', $name)));
 
-        // Generate a random file name if necessary
+        // The name is not used in the path because filesystems
+        // limit the length and characters a file name can have
+        $fileId = Uuid::v4()->toString();
+
         if (in_array($name, ['', '.', '..'], true)) {
-            $name = Uuid::v4()->toString();
+            $name = $fileId;
         }
 
         try {
-            $tempPath = Path::join($this->rootDirectory, self::FILE_DIRECTORY, FilenameHelper::generate(8), $name);
+            $tempPath = Path::join($this->rootDirectory, self::FILE_DIRECTORY, FilenameHelper::generate(8), $fileId);
         } catch (FilesystemExceptionInterface $e) {
         }
 
@@ -204,19 +209,17 @@ final class DataDecoder
 
         $type = null !== $type ?
             FileType::createFromType($type) :
-            FileType::createFromPath($tempPath);
+            FileType::createFromPath($tempPath, $name);
 
         if (null !== $extension = $type->getExtension()) {
-            if (!Path::hasExtension($tempPath, $extension, true)) {
-                $path = Path::changeExtension($tempPath, $extension);
+            $path = Path::changeExtension($tempPath, $extension);
 
-                try {
-                    $this->filesystem->rename($tempPath, $path, true);
-                } catch (FilesystemExceptionInterface $e) {
-                    $this->rollback($baseDirectory);
+            try {
+                $this->filesystem->rename($tempPath, $path, true);
+            } catch (FilesystemExceptionInterface $e) {
+                $this->rollback($baseDirectory);
 
-                    throw new RuntimeException(sprintf('Changing the extension of the file "%s" to "%s" failed.', $name, $extension), previous: $e);
-                }
+                throw new RuntimeException(sprintf('Changing the extension of the file "%s" to "%s" failed.', $name, $extension), previous: $e);
             }
         }
 

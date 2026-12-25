@@ -63,6 +63,7 @@ class TemporaryFile implements TemporaryFileInterface
      *
      * @throws InvalidArgumentException when the path is empty
      * @throws InvalidArgumentException when the path is a directory or a link
+     * @throws InvalidArgumentException when the path does not include a directory
      * @throws InvalidArgumentException when the name is empty
      * @throws InvalidArgumentException when the size is negative
      * @throws RuntimeException when calculating the hash fails

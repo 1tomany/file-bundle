@@ -2,14 +2,14 @@
 
 namespace OneToMany\FileBundle\DataUri\Contract\Enum;
 
-use function array_key_exists;
+use Symfony\Component\Filesystem\Path;
+
 use function explode;
 use function in_array;
 use function is_file;
 use function is_object;
 use function is_readable;
 use function mime_content_type;
-use function pathinfo;
 use function strpos;
 use function strtolower;
 use function strtoupper;
@@ -128,21 +128,23 @@ enum FileType
         };
     }
 
-    public static function createFromPath(string $path): self
-    {
-        $info = pathinfo($path);
+    /**
+     * @param ?string $name original name of the file, used instead of the path to find the extension
+     */
+    public static function createFromPath(
+        string $path,
+        ?string $name = null,
+    ): self {
+        $extension = Path::getExtension($name ?? $path, true);
 
-        // Handle old extensions like .htm and .jpg
-        if (array_key_exists('extension', $info)) {
-            $ext = strtolower($info['extension']);
+        $type = match ($extension) {
+            'htm' => self::Htm,
+            'jpg' => self::Jpg,
+            default => null,
+        };
 
-            if ('htm' === $ext) {
-                return self::Htm;
-            }
-
-            if ('jpg' === $ext) {
-                return self::Jpg;
-            }
+        if (null !== $type) {
+            return $type;
         }
 
         if (is_file($path) && is_readable($path)) {

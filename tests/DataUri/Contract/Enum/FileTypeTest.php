@@ -105,9 +105,40 @@ final class FileTypeTest extends TestCase
         $provider = [
             ['index.htm', FileType::Htm],
             ['label.jpg', FileType::Jpg],
+            ['LABEL.JPG', FileType::Jpg],
         ];
 
         return $provider;
+    }
+
+    #[DataProvider('providerNameAndFileType')]
+    public function testCreatingFromPathWithName(
+        ?string $name,
+        FileType $fileType,
+    ): void {
+        $this->assertSame($fileType, FileType::createFromPath(__DIR__.'/../../../../data/files/ao-smith-label.jpeg', $name));
+    }
+
+    /**
+     * @return non-empty-list<array{?string, FileType}>
+     */
+    public static function providerNameAndFileType(): array
+    {
+        $provider = [
+            [null, FileType::Jpeg],
+            ['', FileType::Jpeg],
+            ['label', FileType::Jpeg],
+            ['label.png', FileType::Jpeg],
+            ['label.jpg', FileType::Jpg],
+            ['LABEL.JPG', FileType::Jpg],
+        ];
+
+        return $provider;
+    }
+
+    public function testCreatingFromPathPrefersExtensionOfName(): void
+    {
+        $this->assertSame(FileType::Other, FileType::createFromPath('missing.jpg', 'label.png'));
     }
 
     #[DataProvider('providerFileTypeAndName')]
