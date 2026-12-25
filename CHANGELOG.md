@@ -8,9 +8,9 @@
 - Added the optional `$name` argument to `FileType::createFromPath()`, which is used instead of the path to find the `.htm` and `.jpg` extensions
 - Removed the `FilenameHelper::normalize()` method
 - `FilenameHelper::generate()` returns lowercase hexadecimal characters to avoid generating real words
-- **`getName()` no longer adds the type's extension.** A PDF named `Project Plans` keeps that name, and only its path ends in `.pdf`.
+- **`getName()` only adds the type's extension to generated names.** A PDF named `Project Plans` keeps that name, and only its path ends in `.pdf`.
 - **`getKey()` no longer contains the name of the file or its base directory.** They are replaced with 8 random hexadecimal characters and a random UUID, followed by the type's extension, so the key is different for every `TemporaryFile` object.
-- Generated names are now a UUID
+- Generated names are now a UUID followed by the type's extension, if it has one
 - Every file created by `DataDecoder` has its own base directory, and `getBase()` never returns `null`
 - Removed the `TemporaryFile::fromPath()` method. Use the constructor instead, or `DataDecoder::decode()` to make a temporary copy of a file.
 - Removed the `$base` argument from the constructor of `TemporaryFile`. The base directory is the one that contains the file, and is only deleted if the new `$ownsBase` argument of the constructor is `true`. The path must include a directory, so `file.txt` is no longer valid, but `/path/to/file.txt` is.

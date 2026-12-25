@@ -183,6 +183,7 @@ final class DataDecoderTest extends TestCase
             ['..\\..\\data.txt', 'data.txt'],
             ['data.txt /', 'data.txt'],
             ['Report v1.2', 'Report v1.2'],
+            ['LICENSE', 'LICENSE'],
             [str_repeat('é', 60).'.txt', str_repeat('é', 60).'.txt'],
             [str_repeat('漢', 90).'.txt', str_repeat('漢', 90).'.txt'],
             [str_repeat('a', 300).'.txt', str_repeat('a', 300).'.txt'],
@@ -196,8 +197,8 @@ final class DataDecoderTest extends TestCase
     {
         $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: $name);
 
-        $this->assertTrue(Uuid::isValid($file->getName()));
-        $this->assertEquals($file->getName().'.txt', basename($file->getPath()));
+        $this->assertTrue(Uuid::isValid(basename($file->getName(), '.txt')));
+        $this->assertEquals($file->getName(), basename($file->getPath()));
     }
 
     /**

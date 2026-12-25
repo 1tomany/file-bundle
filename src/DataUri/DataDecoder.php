@@ -212,6 +212,10 @@ final class DataDecoder
             FileType::createFromPath($tempPath, $name);
 
         if (null !== $extension = $type->getExtension()) {
+            if ($fileId === $name) {
+                $name = "{$fileId}.{$extension}";
+            }
+
             $path = Path::changeExtension($tempPath, $extension);
 
             try {
