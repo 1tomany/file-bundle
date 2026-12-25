@@ -142,7 +142,14 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, positive-int, ?positive-int, int}>
+     * @return list<
+     *   array{
+     *     non-empty-string,
+     *     positive-int,
+     *     ?positive-int,
+     *     positive-int,
+     *   },
+     * >
      */
     public static function providerPathRangeAndCount(): array
     {
