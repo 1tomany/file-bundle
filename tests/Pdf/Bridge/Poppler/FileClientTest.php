@@ -13,10 +13,14 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Large;
 use PHPUnit\Framework\TestCase;
 
+use function array_unique;
+use function finfo_open;
 use function imagecreatefromstring;
 use function imagesx;
 use function imagesy;
 use function iterator_to_array;
+
+use const FILEINFO_MIME_TYPE;
 
 #[Large]
 #[Group('UnitTests')]
@@ -88,7 +92,7 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, int}>
+     * @return list<array{non-empty-string, int}>
      */
     public static function providerPathAndPageCount(): array
     {
@@ -139,7 +143,14 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, positive-int, ?positive-int, int}>
+     * @return list<
+     *   array{
+     *     non-empty-string,
+     *     positive-int,
+     *     ?positive-int,
+     *     positive-int,
+     *   },
+     * >
      */
     public static function providerPathRangeAndCount(): array
     {
@@ -162,7 +173,10 @@ final class FileClientTest extends TestCase
         string $text,
     ): void {
         $pages = new FileClient()->convert(
-            $path, $page, $page, OutputType::Text,
+            $path,
+            $page,
+            $page,
+            OutputType::Text,
         );
 
         $pages = iterator_to_array($pages);
@@ -173,7 +187,13 @@ final class FileClientTest extends TestCase
     }
 
     /**
-     * @return list<array{string, positive-int, string}>
+     * @return list<
+     *   array{
+     *     non-empty-string,
+     *     positive-int,
+     *     non-empty-string,
+     *   },
+     * >
      */
     public static function providerPathPageAndText(): array
     {
@@ -188,36 +208,73 @@ final class FileClientTest extends TestCase
     /**
      * @param positive-int $page
      * @param int<48, 300> $resolution
+     * @param positive-int $width
+     * @param positive-int $height
      */
-    #[DataProvider('providerImageArgumentsAndHash')]
+    #[DataProvider('providerImageArgumentsAndDimensions')]
     public function testConvertingPdfToImage(
         string $path,
         int $page,
         OutputType $outputType,
         int $resolution,
-        string $hash,
+        int $width,
+        int $height,
     ): void {
-        $page = new FileClient()->convert($path, $page, $page, $outputType, $resolution)->current();
+        $pages = new FileClient()->convert(
+            $path,
+            $page,
+            $page,
+            $outputType,
+            $resolution,
+        );
 
+        $page = $pages->current();
         $this->assertInstanceOf(Page::class, $page);
-        $this->assertSame($hash, $page->hash);
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $this->assertInstanceOf(\finfo::class, $finfo);
+
+        $format = $finfo->buffer($page->data);
+        $this->assertSame($outputType->getFormat(), $format);
 
         $image = imagecreatefromstring($page->data);
         $this->assertInstanceOf(\GdImage::class, $image);
-        $this->assertGreaterThan(0, imagesx($image));
-        $this->assertGreaterThan(0, imagesy($image));
+        $this->assertSame($width, imagesx($image));
+        $this->assertSame($height, imagesy($image));
     }
 
     /**
-     * @return list<array{string, positive-int, OutputType, int<48, 300>, string}>
+     * @return list<
+     *   array{
+     *     non-empty-string,
+     *     positive-int,
+     *     OutputType,
+     *     int<48, 300>,
+     *     positive-int,
+     *     positive-int,
+     *   },
+     * >
      */
-    public static function providerImageArgumentsAndHash(): array
+    public static function providerImageArgumentsAndDimensions(): array
     {
         return [
-            [__DIR__.'/../../../../data/files/pages-1.pdf', 1, OutputType::Jpeg, 48, '28933b0d9af70074616a15d721f34c3f5d3bb6bb80f07a6992b572d8c3e80697'],
-            [__DIR__.'/../../../../data/files/pages-1.pdf', 1, OutputType::Jpeg, 150, '1cb6e6f67bcffc8e16861c4789b67e06d4a59465933b98317183cff624a76df9'],
-            [__DIR__.'/../../../../data/files/pages-1.pdf', 1, OutputType::Png, 300, 'beba09056cf8eb7f1359bc8fc1b486c35e0bffa40b216524fe61ffd176658c0b'],
-            [__DIR__.'/../../../../data/files/pages-4.pdf', 4, OutputType::Jpeg, 72, 'f7553db6b12ad98c4d790788bc11823cd2a27f4bae35b227566b7927d177330f'],
+            [__DIR__.'/../../../../data/files/pages-1.pdf', 1, OutputType::Jpeg, 48, 408, 528],
+            [__DIR__.'/../../../../data/files/pages-1.pdf', 1, OutputType::Jpeg, 150, 1275, 1650],
+            [__DIR__.'/../../../../data/files/pages-1.pdf', 1, OutputType::Png, 300, 2550, 3300],
+            [__DIR__.'/../../../../data/files/pages-4.pdf', 4, OutputType::Jpeg, 72, 612, 792],
         ];
+    }
+
+    public function testConvertingPdfToImageConvertsEachPage(): void
+    {
+        $hashes = [];
+
+        $pages = new FileClient()->convert(__DIR__.'/../../../../data/files/pages-4.pdf', resolution: 48);
+
+        foreach ($pages as $page) {
+            $hashes[] = $page->hash;
+        }
+
+        $this->assertCount(4, array_unique($hashes));
     }
 }
