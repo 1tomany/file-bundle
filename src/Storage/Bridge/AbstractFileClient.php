@@ -291,7 +291,7 @@ abstract readonly class AbstractFileClient implements FileClientInterface
             return $url;
         }
 
-        return sprintf('%s/%s', $customUrl, implode('/', array_map(rawurlencode(...), explode('/', $key))));
+        return implode('/', [$customUrl, ...array_map(rawurlencode(...), explode('/', $key))]);
     }
 
     private function rollback(string $path): void
