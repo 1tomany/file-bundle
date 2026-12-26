@@ -675,9 +675,18 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 #[AsTaggedItem('dropbox')]
 final readonly class DropboxFileClient extends AbstractFileClient
 {
-    // Implement the methods to satisfy the interface
+    // Implement doUpload(), doDownload(), doDelete(), and doSignUrl()
 }
 ```
+
+The `AbstractFileClient` class validates the arguments, resolves the MIME type and local directory, and creates the responses, so each method is only responsible for the request to the storage service:
+
+| Method         | Description                                                                        |
+| -------------- | ---------------------------------------------------------------------------------- |
+| `doUpload()`   | Uploads the file and returns its canonical URL. The `$customUrl` is applied to it. |
+| `doDownload()` | Downloads the file to the directory and returns a temporary file                   |
+| `doDelete()`   | Deletes the file                                                                   |
+| `doSignUrl()`  | Returns the signed URL                                                             |
 
 Next, set the `onetomany_file.storage_client.vendor` option to the name of the vendor. The `storage_client` options are not passed to your own clients, so configure the `$bucket`, `$customUrl`, and `$signedUrlLifetime` arguments of your service if it uses the constructor of `AbstractFileClient`.
 

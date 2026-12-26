@@ -3,7 +3,9 @@
 ## 0.3.0
 
 - Added the `$key` property and `getKey()` method to `UploadResponse`, which return the key the file was saved under. Surrounding whitespace and leading slashes are removed from it, so it can be different from the `$remoteKey` argument of the `upload()` method.
-- **The constructor of `UploadResponse` requires the `$key` argument before `$url`.** Update the `upload()` method of your own storage clients to return `new UploadResponse($key, $url)`.
+- **The constructor of `UploadResponse` requires the `$key` argument before `$url`.** Update the `upload()` method of your own storage clients to return `new UploadResponse($key, $url)` if they implement `FileClientInterface` without extending `AbstractFileClient`.
+- **The `upload()`, `download()`, `delete()`, and `signUrl()` methods of the storage `AbstractFileClient` are now final.** They validate the arguments and create the responses. If your own storage client extends it, replace them with the `doUpload()`, `doDownload()`, `doDelete()`, and `doSignUrl()` methods, which are given the validated arguments. `doUpload()` and `doSignUrl()` return the URL as a string, and `doDelete()` returns nothing.
+- The `download()` method of the mock storage client throws an `InvalidArgumentException` if the remote key is empty
 
 ## 0.2.0
 

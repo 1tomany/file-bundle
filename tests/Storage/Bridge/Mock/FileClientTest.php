@@ -120,6 +120,15 @@ final class FileClientTest extends TestCase
     }
 
     #[DataProvider('providerEmptyKey')]
+    public function testDownloadingFileRequiresNonEmptyKey(string $key): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The key cannot be empty.');
+
+        (void) $this->createClient()->download($key);
+    }
+
+    #[DataProvider('providerEmptyKey')]
     public function testDeletingFileRequiresNonEmptyKey(string $key): void
     {
         $this->expectException(InvalidArgumentException::class);
