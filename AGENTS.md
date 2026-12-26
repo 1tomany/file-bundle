@@ -100,7 +100,7 @@ To add a vendor:
 ## Code
 
 - Write a comment only for what the code can't say, such as a reason, a reference to a spec or a non-obvious constraint. Don't narrate the code. Docblock comments for static analysis or serialization are fine, however.
-- Place each parameter on its own line, with a trailing comma, when a named method in a class has two or more of them. Keep the signatures of interface methods on a single line.
+- Place each parameter on its own line, with a trailing comma, when a named method in a class has two or more of them. Keep the signatures of interface and abstract methods on a single line.
 - Order the members of classes and interfaces by properties, constants, and then methods.
 - Fix a bug by writing a test that reproduces it first.
 - Keep the diff to what the task needs: no unrelated renames, reformatting or refactoring.

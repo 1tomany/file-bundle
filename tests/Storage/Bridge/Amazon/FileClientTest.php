@@ -224,6 +224,16 @@ final class FileClientTest extends TestCase
         $this->assertDirectoryExists($directory);
     }
 
+    public function testDownloadingFileToRelativeDirectory(): void
+    {
+        $this->response = new MockResponse('contents');
+
+        $file = $this->createClient()->download('label.jpeg', '.');
+
+        $this->assertEquals(realpath('.'), $file->getBase());
+        $this->assertFileExists($file->getPath());
+    }
+
     #[DataProvider('providerLocalDirectory')]
     public function testDownloadedFileIsOnlyAccessibleByOwner(?string $directory): void
     {

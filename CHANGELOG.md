@@ -6,6 +6,7 @@
 - **The constructor of `UploadResponse` requires the `$key` argument before `$url`.** Update the `upload()` method of your own storage clients to return `new UploadResponse($key, $url)` if they implement `FileClientInterface` without extending `AbstractFileClient`.
 - **The `upload()`, `download()`, `delete()`, and `signUrl()` methods of the storage `AbstractFileClient` are now final.** They validate the arguments and create the responses. If your own storage client extends it, replace them with the `doUpload()`, `doDownload()`, `doDelete()`, and `doSignUrl()` methods, which are given the validated arguments. `doUpload()` and `doSignUrl()` return the URL as a string, `doDownload()` writes the contents to the path it is given, and `doDelete()` returns nothing.
 - **Downloaded files are stored in the same `1tomany-files` directory as the files created by `DataDecoder`.** Each file has its own base directory, which is deleted with the file, and is named with a random UUID instead of the `__onetomany__storage_` prefix. Files downloaded to the `$localDirectory` argument are still written directly to it, but are also named with a random UUID.
+- Fixed an exception thrown when a file is downloaded to the current directory with `.`. Files downloaded to a relative directory now have an absolute path.
 - The `download()` method of the mock storage client throws an `InvalidArgumentException` if the remote key is empty
 
 ## 0.2.0

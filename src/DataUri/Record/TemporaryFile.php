@@ -128,7 +128,7 @@ class TemporaryFile implements TemporaryFileInterface
         $key = implode('/', [$keyPrefix1, $keyPrefix2, FilenameHelper::generate(8), $keySuffix]);
 
         if (null !== $extension = $type->getExtension()) {
-            $key = sprintf('%s.%s', $key, $extension);
+            $key = implode('.', [$key, $extension]);
         }
 
         $this->key = $key;

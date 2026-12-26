@@ -30,6 +30,7 @@ use function is_writable;
 use function ltrim;
 use function mime_content_type;
 use function rawurlencode;
+use function realpath;
 use function rtrim;
 use function sprintf;
 use function strtolower;
@@ -100,16 +101,18 @@ abstract readonly class AbstractFileClient implements FileClientInterface
         $key = $this->validateKey($remoteKey);
 
         $directory = trim((string) $localDirectory);
-        $ownsBase = !is_dir($directory) || !is_writable($directory);
 
-        if ($ownsBase) {
+        if (true === $ownsBase = (!is_dir($directory) || !is_writable($directory))) {
             $directory = Path::join(sys_get_temp_dir(), DataDecoder::FILE_DIRECTORY, FilenameHelper::generate(8));
+        } elseif (Path::isRelative($directory)) {
+            $directory = realpath($directory) ?: $directory;
         }
 
-        $path = sprintf('%s/%s', $directory, Uuid::v4()->toString());
+        /** @var non-empty-string $path */
+        $path = Path::join($directory, Uuid::v4());
 
         if ('' !== $extension = Path::getExtension($key, true)) {
-            $path = "{$path}.{$extension}";
+            $path = implode('.', [$path, $extension]);
         }
 
         $filesystem = new Filesystem();
