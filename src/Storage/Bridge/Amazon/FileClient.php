@@ -130,9 +130,6 @@ final readonly class FileClient extends AbstractFileClient
         string $remoteKey,
         ?int $lifetime = null,
     ): SignUrlResponse {
-        $key = $this->validateKey($remoteKey);
-        $lifetime = $this->validateLifetime($lifetime);
-
-        return new SignUrlResponse($this->s3Client->getSignedObjectUrl($this->bucket, $key, $lifetime));
+        return new SignUrlResponse($this->s3Client->getSignedObjectUrl($this->bucket, $this->validateKey($remoteKey), $this->validateLifetime($lifetime)));
     }
 }
