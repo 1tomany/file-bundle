@@ -8,13 +8,6 @@ use OneToMany\FileBundle\Exception\RuntimeException;
 interface TemporaryFileInterface extends \Stringable
 {
     /**
-     * Minimum hash length to ensure a key can be generated.
-     *
-     * @var positive-int
-     */
-    public const int MINIMUM_HASH_LENGTH = 4;
-
-    /**
      * @return non-empty-lowercase-string
      */
     public function getHash(): string;
@@ -114,4 +107,11 @@ interface TemporaryFileInterface extends \Stringable
      * is responsible for deleting any data referenced by this object.
      */
     public function isManaged(): bool;
+
+    /**
+     * Minimum hash length to ensure a key can be generated.
+     *
+     * @var positive-int
+     */
+    public const int MINIMUM_HASH_LENGTH = 4;
 }
