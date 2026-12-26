@@ -102,7 +102,7 @@ abstract readonly class AbstractFileClient implements FileClientInterface
 
         $directory = trim((string) $localDirectory);
 
-        if (true === $ownsBase = (!is_dir($directory) || !is_writable($directory))) {
+        if ($ownsBase = (!is_dir($directory) || !is_writable($directory))) {
             $directory = Path::join(sys_get_temp_dir(), DataDecoder::FILE_DIRECTORY, FilenameHelper::generate(8));
         } elseif (Path::isRelative($directory)) {
             $directory = realpath($directory) ?: $directory;
