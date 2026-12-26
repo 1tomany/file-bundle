@@ -14,7 +14,7 @@ final readonly class UploadResponse
     ) {
     }
 
-     /**
+    /**
      * @return non-empty-string
      */
     public function getKey(): string
