@@ -2,23 +2,13 @@
 
 namespace OneToMany\FileBundle\Storage\Bridge\Amazon;
 
-use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
-use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
-use OneToMany\FileBundle\DataUri\Record\TemporaryFile;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use OneToMany\FileBundle\Storage\Bridge\AbstractFileClient;
-use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
-use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\Filesystem\Path;
 
-use function basename;
-use function filesize;
 use function sprintf;
 
 final readonly class FileClient extends AbstractFileClient
 {
-    private const string PREFIX = '__onetomany__storage_';
-
     public function __construct(
         string $bucket,
         ?string $customUrl,
@@ -53,34 +43,13 @@ final readonly class FileClient extends AbstractFileClient
     #[\Override]
     protected function doDownload(
         string $key,
-        string $directory,
-    ): TemporaryFileInterface {
-        $filesystem = new Filesystem();
-
-        if ('' !== $extension = Path::getExtension($key, true)) {
-            $extension = ".{$extension}";
-        }
-
-        try {
-            /** @var non-empty-string $path */
-            $path = $filesystem->tempnam($directory, self::PREFIX, $extension);
-        } catch (FilesystemExceptionInterface $e) {
-            throw new RuntimeException(sprintf('Downloading the file "%s" failed because a temporary file could not be created.', $key), previous: $e);
-        }
-
+        string $path,
+    ): void {
         try {
             $this->s3Client->getObject($this->bucket, $key, $path);
-
-            if (false === $size = @filesize($path)) {
-                throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
-            }
         } catch (\Exception $e) {
-            $filesystem->remove($path);
-
             throw new RuntimeException(sprintf('Downloading the file "%s" failed.', $key), previous: $e);
         }
-
-        return new TemporaryFile($path, basename($key), $size, FileType::createFromPath($path));
     }
 
     /**

@@ -2,16 +2,26 @@
 
 namespace OneToMany\FileBundle\Storage\Bridge;
 
+use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
+use OneToMany\FileBundle\DataUri\DataDecoder;
+use OneToMany\FileBundle\DataUri\Helper\FilenameHelper;
+use OneToMany\FileBundle\DataUri\Record\TemporaryFile;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use OneToMany\FileBundle\Storage\Contract\Client\FileClientInterface;
 use OneToMany\FileBundle\Storage\Resource\File\DeleteResponse;
 use OneToMany\FileBundle\Storage\Resource\File\SignUrlResponse;
 use OneToMany\FileBundle\Storage\Resource\File\UploadResponse;
+use Symfony\Component\Filesystem\Exception\ExceptionInterface as FilesystemExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
+use Symfony\Component\Uid\Uuid;
 
 use function array_map;
+use function basename;
 use function explode;
+use function filesize;
 use function implode;
 use function is_dir;
 use function is_file;
@@ -87,7 +97,46 @@ abstract readonly class AbstractFileClient implements FileClientInterface
         string $remoteKey,
         ?string $localDirectory = null,
     ): TemporaryFileInterface {
-        return $this->doDownload($this->validateKey($remoteKey), $this->resolveDirectory($localDirectory));
+        $key = $this->validateKey($remoteKey);
+
+        $directory = trim((string) $localDirectory);
+        $ownsBase = !is_dir($directory) || !is_writable($directory);
+
+        if ($ownsBase) {
+            $directory = Path::join(sys_get_temp_dir(), DataDecoder::FILE_DIRECTORY, FilenameHelper::generate(8));
+        }
+
+        $path = sprintf('%s/%s', $directory, Uuid::v4()->toString());
+
+        if ('' !== $extension = Path::getExtension($key, true)) {
+            $path = "{$path}.{$extension}";
+        }
+
+        $filesystem = new Filesystem();
+
+        try {
+            $filesystem->mkdir($directory);
+            $filesystem->touch($path);
+            $filesystem->chmod($path, 0600); // Private files must not be readable by other users
+        } catch (FilesystemExceptionInterface $e) {
+            $this->rollback($ownsBase ? $directory : $path);
+
+            throw new RuntimeException(sprintf('Downloading the file "%s" failed because a temporary file could not be created.', $key), previous: $e);
+        }
+
+        try {
+            $this->doDownload($key, $path);
+
+            if (false === $size = @filesize($path)) {
+                throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
+            }
+
+            return new TemporaryFile($path, basename($key), $size, FileType::createFromPath($path), ownsBase: $ownsBase);
+        } catch (\Throwable $e) {
+            $this->rollback($ownsBase ? $directory : $path);
+
+            throw $e;
+        }
     }
 
     /**
@@ -127,10 +176,11 @@ abstract readonly class AbstractFileClient implements FileClientInterface
 
     /**
      * @param non-empty-string $key
+     * @param non-empty-string $path the path of an empty file to write the contents to
      *
      * @throws RuntimeException when downloading the file fails
      */
-    abstract protected function doDownload(string $key, string $directory): TemporaryFileInterface;
+    abstract protected function doDownload(string $key, string $path): void;
 
     /**
      * @param non-empty-string $key
@@ -206,17 +256,6 @@ abstract readonly class AbstractFileClient implements FileClientInterface
         return strtolower($mimeType);
     }
 
-    protected function resolveDirectory(?string $directory): string
-    {
-        $directory = trim((string) $directory);
-
-        if (!is_dir($directory) || !is_writable($directory)) {
-            return sys_get_temp_dir();
-        }
-
-        return $directory;
-    }
-
     /**
      * @return int<1, self::MAX_LIFETIME>
      *
@@ -250,5 +289,13 @@ abstract readonly class AbstractFileClient implements FileClientInterface
         }
 
         return sprintf('%s/%s', $customUrl, implode('/', array_map(rawurlencode(...), explode('/', $key))));
+    }
+
+    private function rollback(string $path): void
+    {
+        try {
+            new Filesystem()->remove($path);
+        } catch (FilesystemExceptionInterface) {
+        }
     }
 }

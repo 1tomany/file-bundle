@@ -110,24 +110,27 @@ class TemporaryFile implements TemporaryFileInterface
             throw new RuntimeException(sprintf('The length of the hash "%s" must be %d characters or more.', $hash, TemporaryFileInterface::MINIMUM_HASH_LENGTH));
         }
 
-        // Generate the remote storage key
-        $key = implode('/', [
-            substr($hash, 0, 2),
-            substr($hash, 2, 2),
-            FilenameHelper::generate(8),
-            Uuid::v4()->toString(),
-        ]);
-
-        if (null !== $extension = $type->getExtension()) {
-            $key = "{$key}.{$extension}";
-        }
-
         $this->hash = $hash;
         $this->path = $path;
         $this->base = $base;
         $this->name = $name;
         $this->size = $size;
         $this->type = $type;
+
+        // Generate the remote storage key
+        $keySuffix = Uuid::v4()->toString();
+
+        [$keyPrefix1, $keyPrefix2] = [
+            substr($this->hash, 0, 2),
+            substr($this->hash, 2, 2),
+        ];
+
+        $key = implode('/', [$keyPrefix1, $keyPrefix2, FilenameHelper::generate(8), $keySuffix]);
+
+        if (null !== $extension = $type->getExtension()) {
+            $key = sprintf('%s.%s', $key, $extension);
+        }
+
         $this->key = $key;
     }
 

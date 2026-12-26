@@ -2,7 +2,6 @@
 
 namespace OneToMany\FileBundle\Tests\Storage\Fixture\Bridge\Dropbox;
 
-use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\Storage\Bridge\AbstractFileClient;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 
@@ -22,8 +21,8 @@ final readonly class FileClient extends AbstractFileClient
     #[\Override]
     protected function doDownload(
         string $key,
-        string $directory,
-    ): TemporaryFileInterface {
+        string $path,
+    ): void {
         throw new \LogicException('Not implemented!');
     }
 

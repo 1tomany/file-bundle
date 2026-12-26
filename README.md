@@ -639,7 +639,7 @@ The `download()` method returns a [temporary file](#temporary-files) named after
 $file = $this->storageClient->files->download('users/10/files/avatar.png');
 
 echo $file->getName(); // avatar.png
-echo $file->getPath(); // /tmp/__onetomany__storage_1a2b3c4d.png
+echo $file->getPath(); // /tmp/1tomany-files/1a2b3c4d/0b3f8f5e-6c1d-4a57-9e0b-2f4d8c7a6b19.png
 ```
 
 The file is deleted when `$file` is destructed. Provide a directory and call `detach()` to keep it:
@@ -648,7 +648,7 @@ The file is deleted when `$file` is destructed. Provide a directory and call `de
 $path = $this->storageClient->files->download($remoteKey, '/path/to/directory')->detach()->getPath();
 ```
 
-The system temporary directory is used if the directory is empty, does not exist, or is not writable. The type is [detected](#type-detection) from the contents of the file.
+The file is written directly to the directory. If it is empty, does not exist, or is not writable, the file is written to a `1tomany-files` directory inside the system's temporary directory instead. The file is only readable by the user that downloaded it. The type is [detected](#type-detection) from the contents of the file.
 
 The mock client does not support downloading files and will throw an exception.
 
@@ -679,12 +679,12 @@ final readonly class DropboxFileClient extends AbstractFileClient
 }
 ```
 
-The `AbstractFileClient` class validates the arguments, resolves the MIME type and local directory, and creates the responses, so each method is only responsible for the request to the storage service:
+The `AbstractFileClient` class validates the arguments, resolves the MIME type, creates and cleans up temporary files, and creates the responses, so each method is only responsible for the request to the storage service:
 
 | Method         | Description                                                                        |
 | -------------- | ---------------------------------------------------------------------------------- |
 | `doUpload()`   | Uploads the file and returns its canonical URL. The `$customUrl` is applied to it. |
-| `doDownload()` | Downloads the file to the directory and returns a temporary file                   |
+| `doDownload()` | Writes the contents of the file to the path, which is an empty file                |
 | `doDelete()`   | Deletes the file                                                                   |
 | `doSignUrl()`  | Returns the signed URL                                                             |
 

@@ -2,7 +2,6 @@
 
 namespace OneToMany\FileBundle\Storage\Bridge\Mock;
 
-use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use OneToMany\FileBundle\Storage\Bridge\AbstractFileClient;
 
@@ -29,8 +28,8 @@ final readonly class FileClient extends AbstractFileClient
     #[\Override]
     protected function doDownload(
         string $key,
-        string $directory,
-    ): TemporaryFileInterface {
+        string $path,
+    ): void {
         throw new RuntimeException('Not implemented!');
     }
 
