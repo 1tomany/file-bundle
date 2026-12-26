@@ -15,12 +15,12 @@ use function trim;
 
 final readonly class GpsValue
 {
+    public ?\DateTimeImmutable $capturedAt;
+
     public const int ALTITUDE_SCALE = 2;
     public const int LATLONG_SCALE = 7;
 
     public const int MARIANA_TRENCH_DEPTH = -10984;
-
-    public ?\DateTimeImmutable $capturedAt;
 
     /**
      * @throws InvalidArgumentException if $latitude is not null and less than -90.0 or greater than 90.0

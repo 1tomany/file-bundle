@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Added the `$key` property and `getKey()` method to `UploadResponse`, which return the key the file was saved under. Surrounding whitespace and leading slashes are removed from it, so it can be different from the `$remoteKey` argument of the `upload()` method.
+- **The constructor of `UploadResponse` requires the `$key` argument before `$url`.** Update the `upload()` method of your own storage clients to return `new UploadResponse($key, $url)` if they implement `FileClientInterface` without extending `AbstractFileClient`.
+- **The `upload()`, `download()`, `delete()`, and `signUrl()` methods of the storage `AbstractFileClient` are now final.** They validate the arguments and create the responses. If your own storage client extends it, replace them with the `doUpload()`, `doDownload()`, `doDelete()`, and `doSignUrl()` methods, which are given the validated arguments. `doUpload()` and `doSignUrl()` return the URL as a string, `doDownload()` writes the contents to the path it is given, and `doDelete()` returns nothing.
+- **Downloaded files are stored in the same `1tomany-files` directory as the files created by `DataDecoder`.** Each file has its own base directory, which is deleted with the file, and is named with a random UUID instead of the `__onetomany__storage_` prefix. Files downloaded to the `$localDirectory` argument are still written directly to it, but are also named with a random UUID.
+- Fixed an exception thrown when a file is downloaded to the current directory with `.`. Files downloaded to a relative directory now have an absolute path.
+- The `download()` method of the mock storage client throws an `InvalidArgumentException` if the remote key is empty
+
 ## 0.2.0
 
 - **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.

@@ -590,6 +590,15 @@ The `upload()` method has the following arguments:
 
 If `$mimeType` is empty, the MIME type of the temporary file is used. If that is unknown, or `$file` is a path, it is guessed from the contents of the file. Some text formats, like CSS, CSV, and Markdown, are detected as `text/plain`, so provide the type to the `DataDecoder` or the `upload()` method when it matters.
 
+The response has the key the file was saved under and its URL. Store the key from the response instead of `$remoteKey` because surrounding whitespace and leading slashes are removed from it:
+
+```php
+$response = $this->storageClient->files->upload($file, '/users/10/files/avatar.png');
+
+$response->getKey(); // users/10/files/avatar.png
+$response->getUrl(); // https://storage-bucket.s3.amazonaws.com/users/10/files/avatar.png
+```
+
 Use the `uploadPublic()` and `uploadPrivate()` methods to be explicit:
 
 ```php
@@ -630,7 +639,7 @@ The `download()` method returns a [temporary file](#temporary-files) named after
 $file = $this->storageClient->files->download('users/10/files/avatar.png');
 
 echo $file->getName(); // avatar.png
-echo $file->getPath(); // /tmp/__onetomany__storage_1a2b3c4d.png
+echo $file->getPath(); // /tmp/1tomany-files/1a2b3c4d/0b3f8f5e-6c1d-4a57-9e0b-2f4d8c7a6b19.png
 ```
 
 The file is deleted when `$file` is destructed. Provide a directory and call `detach()` to keep it:
@@ -639,7 +648,7 @@ The file is deleted when `$file` is destructed. Provide a directory and call `de
 $path = $this->storageClient->files->download($remoteKey, '/path/to/directory')->detach()->getPath();
 ```
 
-The system temporary directory is used if the directory is empty, does not exist, or is not writable. The type is [detected](#type-detection) from the contents of the file.
+The file is written directly to the directory. If it is empty, does not exist, or is not writable, the file is written to a `1tomany-files` directory inside the system's temporary directory instead. The file is only readable by the user that downloaded it. The type is [detected](#type-detection) from the contents of the file.
 
 The mock client does not support downloading files and will throw an exception.
 
@@ -666,9 +675,18 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 #[AsTaggedItem('dropbox')]
 final readonly class DropboxFileClient extends AbstractFileClient
 {
-    // Implement the methods to satisfy the interface
+    // Implement doUpload(), doDownload(), doDelete(), and doSignUrl()
 }
 ```
+
+The `AbstractFileClient` class validates the arguments, resolves the MIME type, creates and cleans up temporary files, and creates the responses, so each method is only responsible for the request to the storage service:
+
+| Method         | Description                                                                        |
+| -------------- | ---------------------------------------------------------------------------------- |
+| `doUpload()`   | Uploads the file and returns its canonical URL. The `$customUrl` is applied to it. |
+| `doDownload()` | Writes the contents of the file to the path, which is an empty file                |
+| `doDelete()`   | Deletes the file                                                                   |
+| `doSignUrl()`  | Returns the signed URL                                                             |
 
 Next, set the `onetomany_file.storage_client.vendor` option to the name of the vendor. The `storage_client` options are not passed to your own clients, so configure the `$bucket`, `$customUrl`, and `$signedUrlLifetime` arguments of your service if it uses the constructor of `AbstractFileClient`.
 

@@ -60,7 +60,7 @@ final class DataDecoder
      *
      * @var non-empty-string
      */
-    private const string FILE_DIRECTORY = '1tomany-files';
+    public const string FILE_DIRECTORY = '1tomany-files';
 
     /**
      * @throws InvalidArgumentException when the root directory name is empty

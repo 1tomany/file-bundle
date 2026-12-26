@@ -18,6 +18,7 @@ use Uri\Rfc3986\Uri;
 use function basename;
 use function dirname;
 use function file_exists;
+use function fileperms;
 use function filesize;
 use function glob;
 use function hash_file;
@@ -33,12 +34,12 @@ use const PATHINFO_EXTENSION;
 #[Group('StorageTests')]
 final class FileClientTest extends TestCase
 {
-    private const string PATH = __DIR__.'/../../../../data/files/ao-smith-label.jpeg';
-
     private MockResponse $response;
 
     /** @var list<string> */
     private array $paths = [];
+
+    private const string PATH = __DIR__.'/../../../../data/files/ao-smith-label.jpeg';
 
     protected function setUp(): void
     {
@@ -62,6 +63,14 @@ final class FileClientTest extends TestCase
         $this->assertEquals('PUT', $this->response->getRequestMethod());
         $this->assertEquals('https://test-bucket.s3.amazonaws.com/ab/label.jpeg', $this->response->getRequestUrl());
         $this->assertEquals('public-read', $this->getRequestHeader('x-amz-acl'));
+    }
+
+    public function testUploadingFileReturnsKey(): void
+    {
+        $response = $this->createClient('https://custom-url.example/')->upload(self::PATH, '/ab/Plan #2?.jpeg');
+
+        $this->assertEquals('ab/Plan #2?.jpeg', $response->getKey());
+        $this->assertEquals('https://custom-url.example/ab/Plan%20%232%3F.jpeg', $response->getUrl());
     }
 
     public function testUploadingPublicFile(): void
@@ -205,7 +214,45 @@ final class FileClientTest extends TestCase
 
         $directory = dirname(__DIR__, 4).'/var';
 
-        $this->assertEquals($directory, dirname($this->createClient()->download('label.jpeg', $directory)->getPath()));
+        $file = $this->createClient()->download('label.jpeg', $directory);
+        $path = $file->getPath();
+
+        $this->assertEquals($directory, dirname($path));
+        unset($file);
+
+        $this->assertFileDoesNotExist($path);
+        $this->assertDirectoryExists($directory);
+    }
+
+    public function testDownloadingFileToRelativeDirectory(): void
+    {
+        $this->response = new MockResponse('contents');
+
+        $file = $this->createClient()->download('label.jpeg', '.');
+
+        $this->assertEquals(realpath('.'), $file->getBase());
+        $this->assertFileExists($file->getPath());
+    }
+
+    #[DataProvider('providerLocalDirectory')]
+    public function testDownloadedFileIsOnlyAccessibleByOwner(?string $directory): void
+    {
+        $this->response = new MockResponse('contents');
+
+        $file = $this->createClient()->download('label.jpeg', $directory);
+
+        $this->assertEquals(0600, fileperms($file->getPath()) & 0777);
+    }
+
+    /**
+     * @return list<array{?non-empty-string}>
+     */
+    public static function providerLocalDirectory(): array
+    {
+        return [
+            [null],
+            [dirname(__DIR__, 4).'/var'],
+        ];
     }
 
     public function testDownloadedFileIsDeletedWhenDestructed(): void
@@ -213,12 +260,15 @@ final class FileClientTest extends TestCase
         $this->response = new MockResponse('contents');
 
         $file = $this->createClient()->download('label.jpeg');
+
         $path = $file->getPath();
+        $base = $file->getBase();
 
         $this->assertFileExists($path);
         unset($file);
 
         $this->assertFileDoesNotExist($path);
+        $this->assertDirectoryDoesNotExist($base);
     }
 
     public function testDownloadedFileIsKeptWhenDetached(): void
@@ -243,7 +293,9 @@ final class FileClientTest extends TestCase
     {
         $this->response = new MockResponse('contents');
 
-        $this->assertEquals(realpath(sys_get_temp_dir()), realpath(dirname($this->createClient()->download('label.jpeg', $directory)->getPath())));
+        $file = $this->createClient()->download('label.jpeg', $directory);
+
+        $this->assertEquals(realpath(sys_get_temp_dir().'/1tomany-files'), realpath(dirname($file->getBase())));
     }
 
     /**
@@ -268,7 +320,7 @@ final class FileClientTest extends TestCase
         })());
 
         $directory = dirname(__DIR__, 4).'/var';
-        $filesBefore = glob($directory.'/__onetomany__storage_*');
+        $filesBefore = glob($directory.'/*.jpeg');
 
         try {
             (void) $this->createClient()->download('label.jpeg', $directory);
@@ -277,7 +329,7 @@ final class FileClientTest extends TestCase
             $this->assertEquals('Downloading the file "label.jpeg" failed.', $e->getMessage());
         }
 
-        $this->assertEquals($filesBefore, glob($directory.'/__onetomany__storage_*'));
+        $this->assertEquals($filesBefore, glob($directory.'/*.jpeg'));
     }
 
     public function testDownloadingFileDoesNotDecodeContents(): void

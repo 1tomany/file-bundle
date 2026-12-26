@@ -14,7 +14,6 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 use Uri\InvalidUriException;
 use Uri\Rfc3986\Uri;
 
-use function array_filter;
 use function array_map;
 use function explode;
 use function filter_var;
@@ -38,12 +37,12 @@ use const FILTER_VALIDATE_IP;
 
 final readonly class S3Client
 {
-    private const int UPLOAD_TIMEOUT = 86400;
-
     private SignatureV4 $signature;
     private HttpClientInterface $httpClient;
 
-    /** @var array<non-empty-string, int|float> */
+    /**
+     * @var array<non-empty-string, int|float>
+     */
     private array $options;
 
     /**
@@ -51,9 +50,14 @@ final readonly class S3Client
      */
     private string $scheme;
 
+    /**
+     * @var non-empty-string
+     */
     private string $host;
     private string $path;
     private bool $usePathStyleEndpoint;
+
+    private const int UPLOAD_TIMEOUT = 86400;
 
     /**
      * @throws InvalidArgumentException when the key or secret is empty
@@ -104,23 +108,29 @@ final readonly class S3Client
         }
 
         $this->scheme = $scheme;
-
         $this->host = null === $port ? $host : "{$host}:{$port}";
         $this->path = rtrim($uri->getRawPath(), '/');
         $this->usePathStyleEndpoint = $usePathStyleEndpoint || false !== filter_var(trim($host, '[]'), FILTER_VALIDATE_IP);
 
-        if (null === $httpClient) {
+        if (!$httpClient instanceof HttpClientInterface) {
             $httpClient = HttpClient::create();
         }
 
         $this->httpClient = new RetryableHttpClient($httpClient, maxRetries: $retries);
 
-        $this->options = array_filter([
-            // The signature is only valid for the original host
-            'max_redirects' => 0,
-            'max_connect_duration' => $connectTimeout,
-            'max_duration' => $timeout,
-        ], static fn ($value) => null !== $value);
+        $options = [
+            'max_redirects' => 0, // Redirects are not supported because the signature is only valid for the original host
+        ];
+
+        if (null !== $connectTimeout && $connectTimeout >= 0.0) {
+            $options['max_connect_duration'] = $connectTimeout;
+        }
+
+        if (null !== $timeout && $timeout >= 0.0) {
+            $options['max_duration'] = $timeout;
+        }
+
+        $this->options = $options;
     }
 
     /**
