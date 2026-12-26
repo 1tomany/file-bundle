@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Added the `$key` property and `getKey()` method to `UploadResponse`, which return the key the file was saved under. Surrounding whitespace and leading slashes are removed from it, so it can be different from the `$remoteKey` argument of the `upload()` method.
+- **The constructor of `UploadResponse` requires the `$key` argument before `$url`.** Update the `upload()` method of your own storage clients to return `new UploadResponse($key, $url)`.
+
 ## 0.2.0
 
 - **Names are no longer normalized.** `DataDecoder` keeps the original name of a file, so `Hello_World 1.txt` is no longer changed to `Hello-World-1.txt`. Directories and surrounding whitespace are still removed. `getName()` can now contain spaces, Unicode, and characters like `#` and `?`, so escape them where needed. Names that are only an extension, like `.pdf`, are also kept instead of being replaced with a random name.

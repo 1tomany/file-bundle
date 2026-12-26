@@ -590,6 +590,15 @@ The `upload()` method has the following arguments:
 
 If `$mimeType` is empty, the MIME type of the temporary file is used. If that is unknown, or `$file` is a path, it is guessed from the contents of the file. Some text formats, like CSS, CSV, and Markdown, are detected as `text/plain`, so provide the type to the `DataDecoder` or the `upload()` method when it matters.
 
+The response has the key the file was saved under and its URL. Store the key from the response instead of `$remoteKey` because surrounding whitespace and leading slashes are removed from it:
+
+```php
+$response = $this->storageClient->files->upload($file, '/users/10/files/avatar.png');
+
+$response->getKey(); // users/10/files/avatar.png
+$response->getUrl(); // https://storage-bucket.s3.amazonaws.com/users/10/files/avatar.png
+```
+
 Use the `uploadPublic()` and `uploadPrivate()` methods to be explicit:
 
 ```php

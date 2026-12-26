@@ -33,12 +33,12 @@ use const PATHINFO_EXTENSION;
 #[Group('StorageTests')]
 final class FileClientTest extends TestCase
 {
-    private const string PATH = __DIR__.'/../../../../data/files/ao-smith-label.jpeg';
-
     private MockResponse $response;
 
     /** @var list<string> */
     private array $paths = [];
+
+    private const string PATH = __DIR__.'/../../../../data/files/ao-smith-label.jpeg';
 
     protected function setUp(): void
     {
@@ -62,6 +62,14 @@ final class FileClientTest extends TestCase
         $this->assertEquals('PUT', $this->response->getRequestMethod());
         $this->assertEquals('https://test-bucket.s3.amazonaws.com/ab/label.jpeg', $this->response->getRequestUrl());
         $this->assertEquals('public-read', $this->getRequestHeader('x-amz-acl'));
+    }
+
+    public function testUploadingFileReturnsKey(): void
+    {
+        $response = $this->createClient('https://custom-url.example/')->upload(self::PATH, '/ab/Plan #2?.jpeg');
+
+        $this->assertEquals('ab/Plan #2?.jpeg', $response->getKey());
+        $this->assertEquals('https://custom-url.example/ab/Plan%20%232%3F.jpeg', $response->getUrl());
     }
 
     public function testUploadingPublicFile(): void

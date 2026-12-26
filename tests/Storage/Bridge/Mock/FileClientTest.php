@@ -46,6 +46,30 @@ final class FileClientTest extends TestCase
         return $provider;
     }
 
+    #[DataProvider('providerRemoteKeyAndKey')]
+    public function testUploadingFileReturnsKey(
+        string $remoteKey,
+        string $key,
+    ): void {
+        $this->assertEquals($key, $this->createClient('https://custom-url.example')->upload(self::PATH, $remoteKey)->getKey());
+    }
+
+    /**
+     * @return list<array{non-empty-string, non-empty-string}>
+     */
+    public static function providerRemoteKeyAndKey(): array
+    {
+        $provider = [
+            ['file.jpeg', 'file.jpeg'],
+            [' file.jpeg ', 'file.jpeg'],
+            ['/ab/file.jpeg', 'ab/file.jpeg'],
+            ['ab/12/file.jpeg', 'ab/12/file.jpeg'],
+            ['ab/Plan #2?.jpeg', 'ab/Plan #2?.jpeg'],
+        ];
+
+        return $provider;
+    }
+
     public function testUploadingTemporaryFile(): void
     {
         $file = new DataDecoder()->decode(self::PATH);
