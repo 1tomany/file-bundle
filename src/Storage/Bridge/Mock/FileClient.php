@@ -27,7 +27,7 @@ final readonly class FileClient extends AbstractFileClient
 
         $key = $this->validateKey($remoteKey);
 
-        return new UploadResponse($this->generateUrl($this->getObjectUrl($key), $key));
+        return new UploadResponse($key, $this->generateUrl($this->getObjectUrl($key), $key));
     }
 
     /**

@@ -54,7 +54,7 @@ final readonly class FileClient extends AbstractFileClient
             throw new RuntimeException(sprintf('Uploading the file "%s" to "%s" failed.', $path, $key), previous: $e);
         }
 
-        return new UploadResponse($this->generateUrl($this->s3Client->getObjectUrl($this->bucket, $key), $key));
+        return new UploadResponse($key, $this->generateUrl($this->s3Client->getObjectUrl($this->bucket, $key), $key));
     }
 
     /**
