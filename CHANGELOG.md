@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Added the read-only `$hash`, `$path`, `$base`, `$name`, `$size`, `$type`, `$extension`, `$mimeType`, and `$key` properties to `TemporaryFile` and `TemporaryFileInterface`. They have the same values as the methods that start with `get`.
+- **Classes that implement `TemporaryFileInterface` must have these properties.** Add them to your own classes if they implement it. Classes that extend `TemporaryFile` can only redeclare `$extension` and `$mimeType`.
+- `TemporaryFile` implements `\JsonSerializable`, so `json_encode()` returns an object with the `name`, `size`, and `mimeType` of the file instead of an empty object. This is the same data returned by `TemporaryFileNormalizer`.
+
 ## 0.4.0
 
 - **Renamed the `getFormat()` method to `getMimeType()`** in `FileType`, `OutputType`, `TemporaryFile`, and `TemporaryFileInterface`. Rename the method in your own classes if they implement `TemporaryFileInterface`.

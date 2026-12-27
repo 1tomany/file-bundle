@@ -15,6 +15,48 @@ interface TemporaryFileInterface extends \Stringable
     public const int MINIMUM_HASH_LENGTH = 4;
 
     /**
+     * @var non-empty-lowercase-string
+     */
+    public string $hash { get; }
+
+    /**
+     * @var non-empty-string
+     */
+    public string $path { get; }
+
+    /**
+     * @var non-empty-string
+     */
+    public string $base { get; }
+
+    /**
+     * @var non-empty-string
+     */
+    public string $name { get; }
+
+    /**
+     * @var non-negative-int
+     */
+    public int $size { get; }
+
+    public FileType $type { get; }
+
+    /**
+     * @var ?non-empty-lowercase-string
+     */
+    public ?string $extension { get; }
+
+    /**
+     * @var non-empty-lowercase-string
+     */
+    public string $mimeType { get; }
+
+    /**
+     * @var non-empty-string
+     */
+    public string $key { get; }
+
+    /**
      * @return non-empty-lowercase-string
      */
     public function getHash(): string;

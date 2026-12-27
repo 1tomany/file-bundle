@@ -6,6 +6,7 @@ use OneToMany\FileBundle\DataUri\Contract\Enum\FileType;
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
 use OneToMany\FileBundle\DataUri\DataDecoder;
 use OneToMany\FileBundle\DataUri\Record\TemporaryFile;
+use OneToMany\FileBundle\DataUri\Serializer\TemporaryFileNormalizer;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use OneToMany\FileBundle\Exception\RuntimeException;
 use PHPUnit\Framework\Attributes\Group;
@@ -16,6 +17,7 @@ use Symfony\Component\Uid\Uuid;
 
 use function base64_encode;
 use function basename;
+use function json_encode;
 use function realpath;
 use function substr;
 use function sys_get_temp_dir;
@@ -96,6 +98,28 @@ final class TemporaryFileTest extends TestCase
         $file = new DataDecoder()->decode('data:,Test', FileType::Other);
 
         $this->assertTrue(Uuid::isValid(basename($file->getKey())));
+    }
+
+    public function testPropertiesMatchMethods(): void
+    {
+        $file = $this->decodeFile('php-logo.png');
+
+        $this->assertSame($file->getHash(), $file->hash);
+        $this->assertSame($file->getPath(), $file->path);
+        $this->assertSame($file->getBase(), $file->base);
+        $this->assertSame($file->getName(), $file->name);
+        $this->assertSame($file->getSize(), $file->size);
+        $this->assertSame($file->getType(), $file->type);
+        $this->assertSame($file->getExtension(), $file->extension);
+        $this->assertSame($file->getMimeType(), $file->mimeType);
+        $this->assertSame($file->getKey(), $file->key);
+    }
+
+    public function testExtensionPropertyIsNullWhenTypeHasNone(): void
+    {
+        $file = new DataDecoder()->decode('data:,Test', FileType::Other);
+
+        $this->assertNull($file->extension);
     }
 
     public function testDestructorDeletesTemporaryFile(): void
@@ -268,6 +292,20 @@ final class TemporaryFileTest extends TestCase
         $this->assertFileExists($file->getPath());
 
         new Filesystem()->remove($file->getBase());
+    }
+
+    public function testJsonEncoding(): void
+    {
+        $file = new DataDecoder()->decode('data:,Test', name: 'test.txt');
+
+        $this->assertSame('{"name":"test.txt","size":4,"mimeType":"text\/plain"}', json_encode($file));
+    }
+
+    public function testJsonSerializeMatchesNormalizer(): void
+    {
+        $file = $this->decodeFile('php-logo.png');
+
+        $this->assertSame(new TemporaryFileNormalizer()->normalize($file), $file->jsonSerialize());
     }
 
     /**

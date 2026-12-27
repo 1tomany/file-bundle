@@ -34,12 +34,12 @@ use const PATHINFO_EXTENSION;
 #[Group('StorageTests')]
 final class FileClientTest extends TestCase
 {
+    private const string PATH = __DIR__.'/../../../../data/files/ao-smith-label.jpeg';
+
     private MockResponse $response;
 
     /** @var list<string> */
     private array $paths = [];
-
-    private const string PATH = __DIR__.'/../../../../data/files/ao-smith-label.jpeg';
 
     protected function setUp(): void
     {

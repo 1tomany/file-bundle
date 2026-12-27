@@ -24,39 +24,65 @@ use function strlen;
 use function substr;
 use function trim;
 
-class TemporaryFile implements TemporaryFileInterface
+class TemporaryFile implements \JsonSerializable, TemporaryFileInterface
 {
     /**
-     * @var non-empty-lowercase-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $hash;
+    #[\Override]
+    public private(set) readonly string $hash;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $path;
+    #[\Override]
+    public private(set) readonly string $path;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $base;
+    #[\Override]
+    public private(set) readonly string $base;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $name;
+    #[\Override]
+    public private(set) readonly string $name;
 
     /**
-     * @var non-negative-int
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly int $size;
-
-    private readonly FileType $type;
+    #[\Override]
+    public private(set) readonly int $size;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $key;
+    #[\Override]
+    public private(set) readonly FileType $type;
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
+    public ?string $extension {
+        get => $this->getExtension();
+    }
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
+    public string $mimeType {
+        get => $this->getMimeType();
+    }
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
+    public private(set) readonly string $key;
 
     /**
      * @param bool $ownsBase if true, the base directory and everything in it is deleted with the file
@@ -155,6 +181,15 @@ class TemporaryFile implements TemporaryFileInterface
      * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
     #[\Override]
+    public function getHash(): string
+    {
+        return $this->hash;
+    }
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
     public function getPath(): string
     {
         return $this->path;
@@ -199,6 +234,7 @@ class TemporaryFile implements TemporaryFileInterface
     /**
      * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
+    #[\Override]
     public function getExtension(): ?string
     {
         return $this->type->getExtension();
@@ -211,15 +247,6 @@ class TemporaryFile implements TemporaryFileInterface
     public function getMimeType(): string
     {
         return $this->type->getMimeType();
-    }
-
-    /**
-     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
-     */
-    #[\Override]
-    public function getHash(): string
-    {
-        return $this->hash;
     }
 
     /**
@@ -325,6 +352,25 @@ class TemporaryFile implements TemporaryFileInterface
     public function isManaged(): bool
     {
         return $this->isManaged;
+    }
+
+    /**
+     * @see \JsonSerializable
+     *
+     * @return array{
+     *   name: non-empty-string,
+     *   size: non-negative-int,
+     *   mimeType: non-empty-lowercase-string,
+     * }
+     */
+    #[\Override]
+    public function jsonSerialize(): array
+    {
+        return [
+            'name' => $this->getName(),
+            'size' => $this->getSize(),
+            'mimeType' => $this->getMimeType(),
+        ];
     }
 
     /**
