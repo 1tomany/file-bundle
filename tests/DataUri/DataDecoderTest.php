@@ -345,7 +345,7 @@ final class DataDecoderTest extends TestCase
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($size, $file->getSize());
-        $this->assertEquals($format, $file->getFormat());
+        $this->assertEquals($format, $file->getMimeType());
     }
 
     /**
@@ -393,7 +393,7 @@ final class DataDecoderTest extends TestCase
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($size, $file->getSize());
-        $this->assertEquals($format, $file->getFormat());
+        $this->assertEquals($format, $file->getMimeType());
     }
 
     /**
@@ -450,7 +450,7 @@ final class DataDecoderTest extends TestCase
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($size, $file->getSize());
-        $this->assertEquals($format, $file->getFormat());
+        $this->assertEquals($format, $file->getMimeType());
     }
 
     /**

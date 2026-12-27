@@ -49,7 +49,7 @@ interface TemporaryFileInterface extends \Stringable
     /**
      * @return non-empty-lowercase-string
      */
-    public function getFormat(): string;
+    public function getMimeType(): string;
 
     /**
      * @return non-empty-string

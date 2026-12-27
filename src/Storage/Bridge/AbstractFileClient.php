@@ -246,7 +246,7 @@ abstract readonly class AbstractFileClient implements FileClientInterface
 
         if ($file instanceof TemporaryFileInterface) {
             if (!$file->getType()->isOther()) {
-                return $file->getFormat();
+                return $file->getMimeType();
             }
         }
 

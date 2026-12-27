@@ -99,7 +99,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
         return [
             'name' => $data->getName(),
             'size' => $data->getSize(),
-            'format' => $data->getFormat(),
+            'format' => $data->getMimeType(),
         ];
     }
 

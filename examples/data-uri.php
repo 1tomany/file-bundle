@@ -53,15 +53,14 @@ $command = function (
             $tempFile->getPath(),
             $tempFile->getName(),
             $tempFile->getSize(),
-            $tempFile->getType()->getName(),
-            $tempFile->getFormat(),
+            $tempFile->getMimeType(),
             $tempFile->getKey(),
         ]);
 
         $tempFile->delete();
     }
 
-    $io->table(['Path', 'Name', 'Size', 'Type', 'Format', 'Key'], [
+    $io->table(['Path', 'Name', 'Size', 'MimeType', 'Key'], [
         ...$tableRows,
     ]);
 
