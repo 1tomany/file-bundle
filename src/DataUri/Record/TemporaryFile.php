@@ -181,6 +181,15 @@ class TemporaryFile implements TemporaryFileInterface
      * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
     #[\Override]
+    public function getHash(): string
+    {
+        return $this->hash;
+    }
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
     public function getPath(): string
     {
         return $this->path;
@@ -237,15 +246,6 @@ class TemporaryFile implements TemporaryFileInterface
     public function getMimeType(): string
     {
         return $this->type->getMimeType();
-    }
-
-    /**
-     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
-     */
-    #[\Override]
-    public function getHash(): string
-    {
-        return $this->hash;
     }
 
     /**
