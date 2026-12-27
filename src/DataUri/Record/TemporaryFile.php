@@ -39,21 +39,28 @@ class TemporaryFile implements TemporaryFileInterface
     public private(set) readonly string $path;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $base;
+    #[\Override]
+    public private(set) readonly string $base;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $name;
+    #[\Override]
+    public private(set) readonly string $name;
 
     /**
-     * @var non-negative-int
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly int $size;
+    #[\Override]
+    public private(set) readonly int $size;
 
-    private readonly FileType $type;
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
+    public private(set) readonly FileType $type;
 
     /**
      * @var non-empty-string
