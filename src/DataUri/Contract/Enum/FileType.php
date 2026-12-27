@@ -7,10 +7,9 @@ use Symfony\Component\Filesystem\Path;
 use function explode;
 use function in_array;
 use function is_file;
-use function is_object;
 use function is_readable;
 use function mime_content_type;
-use function strpos;
+use function str_contains;
 use function strtolower;
 use function strtoupper;
 use function trim;
@@ -47,6 +46,7 @@ enum FileType
     case Pdf;
     case Png;
     case Php;
+    case Sql;
     case Tiff;
     case Txt;
     case Wav;
@@ -57,28 +57,30 @@ enum FileType
     case Zip;
     case Other;
 
-    public static function createFromType(
-        string|self|null $type,
+    public static function fromMimeType(
+        string|self|null $mimeType,
     ): self {
-        if (is_object($type)) {
-            return $type;
+        if ($mimeType instanceof self) {
+            return $mimeType;
         }
 
-        if (null === $type) {
+        if (null === $mimeType) {
             return self::Other;
         }
 
-        if (false !== strpos($type, ';')) {
-            $type = explode(';', $type, 2)[0];
+        $mimeType = strtolower($mimeType);
+
+        if (str_contains($mimeType, ';')) {
+            $mimeType = explode(';', $mimeType, 2)[0];
         }
 
-        $type = trim($type);
+        $mimeType = trim($mimeType);
 
-        if ('' === $type) {
+        if ('' === $mimeType) {
             return self::Other;
         }
 
-        return match (strtolower($type)) {
+        return match ($mimeType) {
             'audio/aac' => self::Aac,
             'audio/aiff' => self::Aiff,
             'application/octet-stream' => self::Bin,
@@ -109,6 +111,10 @@ enum FileType
             'application/pdf' => self::Pdf,
             'text/x-php' => self::Php,
             'image/png' => self::Png,
+            'application/sql' => self::Sql,
+            'application/x-sql' => self::Sql,
+            'text/sql' => self::Sql,
+            'text/x-sql' => self::Sql,
             'image/tiff' => self::Tiff,
             'application/x-empty' => self::Txt,
             'text/plain' => self::Txt,
@@ -131,7 +137,7 @@ enum FileType
     /**
      * @param ?string $name original name of the file, used instead of the path to find the extension
      */
-    public static function createFromPath(
+    public static function fromPath(
         string $path,
         ?string $name = null,
     ): self {
@@ -140,6 +146,7 @@ enum FileType
         $type = match ($extension) {
             'htm' => self::Htm,
             'jpg' => self::Jpg,
+            'sql' => self::Sql,
             default => null,
         };
 
@@ -149,11 +156,11 @@ enum FileType
 
         if (is_file($path) && is_readable($path)) {
             if ($mimeType = @mime_content_type($path)) {
-                return self::createFromType(type: $mimeType);
+                return self::fromMimeType($mimeType);
             }
         }
 
-        return self::createFromType(null);
+        return self::fromMimeType(null);
     }
 
     /**
@@ -191,9 +198,9 @@ enum FileType
     /**
      * @return non-empty-lowercase-string
      */
-    public function getFormat(): string
+    public function getMimeType(): string
     {
-        $format = match ($this) {
+        $mimeType = match ($this) {
             self::Aac => 'audio/aac',
             self::Aiff => 'audio/aiff',
             self::Bmp => 'image/bmp',
@@ -223,6 +230,7 @@ enum FileType
             self::Pdf => 'application/pdf',
             self::Php => 'text/x-php',
             self::Png => 'image/png',
+            self::Sql => 'application/sql',
             self::Txt => 'text/plain',
             self::Tiff => 'image/tiff',
             self::Wav => 'audio/wav',
@@ -234,7 +242,7 @@ enum FileType
             default => 'application/octet-stream',
         };
 
-        return $format;
+        return $mimeType;
     }
 
     /**
@@ -290,7 +298,7 @@ enum FileType
     }
 
     /**
-     * @phpstan-assert-if-true self::Css|self::Csv|self::Doc|self::Docx|self::Htm|self::Html|self::Json|self::Jsonl|self::Markdown|self::Pdf|self::Php|self::Txt|self::Xls|self::Xlsx|self::Xml $this
+     * @phpstan-assert-if-true self::Css|self::Csv|self::Doc|self::Docx|self::Htm|self::Html|self::Js|self::Json|self::Jsonl|self::Markdown|self::Pdf|self::Php|self::Sql|self::Txt|self::Xls|self::Xlsx|self::Xml $this
      */
     public function isDocument(): bool
     {
@@ -307,6 +315,7 @@ enum FileType
             self::Markdown,
             self::Pdf,
             self::Php,
+            self::Sql,
             self::Txt,
             self::Xls,
             self::Xlsx,
@@ -335,7 +344,7 @@ enum FileType
     }
 
     /**
-     * @phpstan-assert-if-true self::Css|self::Csv|self::Htm|self::Html|self::Json|self::Jsonl|self::Markdown|self::Php|self::Txt|self::Xml $this
+     * @phpstan-assert-if-true self::Css|self::Csv|self::Htm|self::Html|self::Js|self::Json|self::Jsonl|self::Markdown|self::Php|self::Sql|self::Txt|self::Xml $this
      */
     public function isText(): bool
     {
@@ -349,6 +358,7 @@ enum FileType
             self::Jsonl,
             self::Markdown,
             self::Php,
+            self::Sql,
             self::Txt,
             self::Xml,
         ]);
@@ -592,6 +602,14 @@ enum FileType
     public function isPng(): bool
     {
         return self::Png === $this;
+    }
+
+    /**
+     * @phpstan-assert-if-true self::Sql $this
+     */
+    public function isSql(): bool
+    {
+        return self::Sql === $this;
     }
 
     /**

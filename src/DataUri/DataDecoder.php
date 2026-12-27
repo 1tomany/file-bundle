@@ -208,8 +208,8 @@ final class DataDecoder
         }
 
         $type = null !== $type ?
-            FileType::createFromType($type) :
-            FileType::createFromPath($tempPath, $name);
+            FileType::fromMimeType($type) :
+            FileType::fromPath($tempPath, $name);
 
         if (null !== $extension = $type->getExtension()) {
             if ($fileId === $name) {
@@ -249,9 +249,9 @@ final class DataDecoder
         string|FileType $type,
         ?string $name = null,
     ): TemporaryFileInterface {
-        $type = FileType::createFromType($type);
+        $type = FileType::fromMimeType($type);
 
-        return $this->decode(sprintf('data:%s;base64,%s', $type->getFormat(), (string) $data), $type, $name);
+        return $this->decode(sprintf('data:%s;base64,%s', $type->getMimeType(), (string) $data), $type, $name);
     }
 
     #[\NoDiscard('the temporary file is deleted when the returned object is destructed')]
@@ -261,7 +261,7 @@ final class DataDecoder
         ?string $name = null,
     ): TemporaryFileInterface {
         if (!$type instanceof FileType) {
-            $type = FileType::createFromType($type);
+            $type = FileType::fromMimeType($type);
         }
 
         if (!$type->isText()) {

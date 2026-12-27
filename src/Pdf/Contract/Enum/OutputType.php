@@ -33,15 +33,15 @@ enum OutputType
     /**
      * @return non-empty-lowercase-string
      */
-    public function getFormat(): string
+    public function getMimeType(): string
     {
-        $format = match ($this) {
+        $mimeType = match ($this) {
             self::Jpeg => 'image/jpeg',
             self::Png => 'image/png',
             self::Text => 'text/plain',
         };
 
-        return $format;
+        return $mimeType;
     }
 
     /**

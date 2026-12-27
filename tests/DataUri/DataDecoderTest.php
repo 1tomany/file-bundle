@@ -333,19 +333,19 @@ final class DataDecoderTest extends TestCase
     /**
      * @param non-empty-string $data
      * @param non-negative-int $size
-     * @param non-empty-string $format
+     * @param non-empty-string $mimeType
      */
     #[DataProvider('providerDataAndMetadata')]
     public function testDecodingData(
         string $data,
         int $size,
-        string $format,
+        string $mimeType,
     ): void {
         $file = new DataDecoder()->decode($data);
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($size, $file->getSize());
-        $this->assertEquals($format, $file->getFormat());
+        $this->assertEquals($mimeType, $file->getMimeType());
     }
 
     /**
@@ -381,19 +381,19 @@ final class DataDecoderTest extends TestCase
     /**
      * @param non-empty-string $data
      * @param non-negative-int $size
-     * @param non-empty-string $format
+     * @param non-empty-string $mimeType
      */
     #[DataProvider('providerFileAndMetadata')]
     public function testDecodingFile(
         string $data,
         int $size,
-        string $format,
+        string $mimeType,
     ): void {
         $file = new DataDecoder()->decode($data);
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($size, $file->getSize());
-        $this->assertEquals($format, $file->getFormat());
+        $this->assertEquals($mimeType, $file->getMimeType());
     }
 
     /**
@@ -417,7 +417,7 @@ final class DataDecoderTest extends TestCase
         return $provider;
     }
 
-    public function testDecodingBase64DataWithUnknownFormatCreatesOtherType(): void
+    public function testDecodingBase64DataWithUnknownMimeTypeCreatesOtherType(): void
     {
         $file = new DataDecoder()->decodeBase64('SGVsbG8sIHdvcmxkIQ==', 'invalid_mime_type');
 
@@ -426,7 +426,7 @@ final class DataDecoderTest extends TestCase
         $this->assertSame(FileType::Other, $file->getType());
     }
 
-    public function testDecodingBase64DataRemovesFormatParameters(): void
+    public function testDecodingBase64DataRemovesMimeTypeParameters(): void
     {
         $file = new DataDecoder()->decodeBase64('SGVsbG8sIHdvcmxkIQ==', 'Text/Plain; charset=UTF-8, foo');
 
@@ -438,19 +438,19 @@ final class DataDecoderTest extends TestCase
     /**
      * @param non-empty-string $data
      * @param non-negative-int $size
-     * @param non-empty-string $format
+     * @param non-empty-string $mimeType
      */
     #[DataProvider('providerBase64DataAndMetadata')]
     public function testDecodingBase64Data(
         string $data,
         int $size,
-        string $format,
+        string $mimeType,
     ): void {
-        $file = new DataDecoder()->decodeBase64($data, $format);
+        $file = new DataDecoder()->decodeBase64($data, $mimeType);
 
         $this->assertFileExists($file->getPath());
         $this->assertEquals($size, $file->getSize());
-        $this->assertEquals($format, $file->getFormat());
+        $this->assertEquals($mimeType, $file->getMimeType());
     }
 
     /**

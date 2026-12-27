@@ -129,11 +129,11 @@ use OneToMany\FileBundle\DataUri\DataDecoder;
 
 $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: 'hello.txt');
 
-echo $file->getName();   // hello.txt
-echo $file->getFormat(); // text/plain
-echo $file->getSize();   // 13
-echo $file->read();      // Hello, world!
-echo $file->toDataUri(); // data:text/plain;base64,SGVsbG8sIHdvcmxkIQ==
+echo $file->getName();     // hello.txt
+echo $file->getMimeType(); // text/plain
+echo $file->getSize();     // 13
+echo $file->read();        // Hello, world!
+echo $file->toDataUri();   // data:text/plain;base64,SGVsbG8sIHdvcmxkIQ==
 ```
 
 The temporary file is deleted when `$file` is destructed. See [Temporary Files](#temporary-files) to keep it.
@@ -176,7 +176,7 @@ Use this method when the type or source of the data is unknown. It accepts:
 
 ##### Type detection
 
-When `$type` is `null`, the type is detected with the `mime_content_type()` function, except for files with an `.htm` or `.jpg` extension, which keep that extension. The MIME type declared in a data URI is not used.
+When `$type` is `null`, the type is detected with the `mime_content_type()` function, except for files with an `.htm`, `.jpg`, or `.sql` extension, which use the type of that extension. The MIME type declared in a data URI is not used.
 
 Provide `$type` when a more specific type is needed. For example, `mime_content_type()` may return `text/plain` for Markdown or CSV files:
 
@@ -253,7 +253,7 @@ $file = $dataDecoder->fromMarkdown('**Hello, world!**', 'hello.md');
 | `getSize()`      | The size of the file in bytes                                            |
 | `getType()`      | The `FileType` of the file                                               |
 | `getExtension()` | The extension of the file's type, or `null` if it is unknown             |
-| `getFormat()`    | The MIME type of the file                                                |
+| `getMimeType()`  | The MIME type of the file                                                |
 | `getHash()`      | The SHA-256 hash of the file                                             |
 | `getKey()`       | A key derived from the hash and random values, useful for object storage |
 | `isEqual($file)` | `true` if both files have the same hash                                  |
@@ -297,7 +297,7 @@ Temporary files are normalized to their name, size, and MIME type:
 {
   "name": "hello.txt",
   "size": 13,
-  "format": "text/plain"
+  "mimeType": "text/plain"
 }
 ```
 

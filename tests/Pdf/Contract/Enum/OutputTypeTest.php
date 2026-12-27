@@ -33,18 +33,18 @@ final class OutputTypeTest extends TestCase
         return $provider;
     }
 
-    #[DataProvider('providerOutputTypeAndFormat')]
-    public function testGettingFormat(
-        OutputType $type,
-        string $format,
+    #[DataProvider('providerOutputTypeAndMimeType')]
+    public function testGettingMimeType(
+        OutputType $outputType,
+        string $mimeType,
     ): void {
-        $this->assertEquals($format, $type->getFormat());
+        $this->assertEquals($mimeType, $outputType->getMimeType());
     }
 
     /**
      * @return list<list<non-empty-lowercase-string|OutputType>>
      */
-    public static function providerOutputTypeAndFormat(): array
+    public static function providerOutputTypeAndMimeType(): array
     {
         $provider = [
             [OutputType::Jpeg, 'image/jpeg'],

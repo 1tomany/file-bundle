@@ -104,6 +104,6 @@ final readonly class Page implements \Stringable
      */
     public function toDataUri(): string
     {
-        return sprintf('data:%s;base64,%s', $this->outputType->getFormat(), base64_encode($this->data));
+        return sprintf('data:%s;base64,%s', $this->outputType->getMimeType(), base64_encode($this->data));
     }
 }

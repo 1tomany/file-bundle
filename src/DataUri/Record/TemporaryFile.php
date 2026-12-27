@@ -208,9 +208,9 @@ class TemporaryFile implements TemporaryFileInterface
      * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
     #[\Override]
-    public function getFormat(): string
+    public function getMimeType(): string
     {
-        return $this->type->getFormat();
+        return $this->type->getMimeType();
     }
 
     /**
@@ -291,7 +291,7 @@ class TemporaryFile implements TemporaryFileInterface
     public function toDataUri(): string
     {
         try {
-            return sprintf('data:%s;base64,%s', $this->getFormat(), $this->toBase64());
+            return sprintf('data:%s;base64,%s', $this->getMimeType(), $this->toBase64());
         } catch (ExceptionInterface $e) {
             throw new RuntimeException(sprintf('Encoding the file "%s" as a data URI failed.', $this->getPath()), previous: $e);
         }

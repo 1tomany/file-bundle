@@ -81,7 +81,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
      * @return array{
      *   name: non-empty-string,
      *   size: non-negative-int,
-     *   format: non-empty-lowercase-string,
+     *   mimeType: non-empty-lowercase-string,
      * }
      *
      * @throws InvalidArgumentException when the data is an unexpected type {@see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface}
@@ -99,7 +99,7 @@ final readonly class TemporaryFileNormalizer implements DenormalizerInterface, N
         return [
             'name' => $data->getName(),
             'size' => $data->getSize(),
-            'format' => $data->getFormat(),
+            'mimeType' => $data->getMimeType(),
         ];
     }
 
