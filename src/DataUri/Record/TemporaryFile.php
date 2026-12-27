@@ -210,7 +210,7 @@ class TemporaryFile implements TemporaryFileInterface
     #[\Override]
     public function getFormat(): string
     {
-        return $this->type->getFormat();
+        return $this->type->getMimeType();
     }
 
     /**

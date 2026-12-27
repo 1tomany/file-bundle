@@ -11,18 +11,18 @@ use PHPUnit\Framework\TestCase;
 #[Group('DataUriTests')]
 final class FileTypeTest extends TestCase
 {
-    #[DataProvider('providerTypeAndFileType')]
-    public function testCreatingFromType(
-        ?string $type,
+    #[DataProvider('providerMimeTypeAndFileType')]
+    public function testFromMimeType(
+        ?string $mimeType,
         FileType $fileType,
     ): void {
-        $this->assertSame($fileType, FileType::createFromType($type));
+        $this->assertSame($fileType, FileType::fromMimeType($mimeType));
     }
 
     /**
-     * @return non-empty-list<array{string|null, FileType}>
+     * @return non-empty-list<array{?string, FileType}>
      */
-    public static function providerTypeAndFileType(): array
+    public static function providerMimeTypeAndFileType(): array
     {
         $provider = [
             [null, FileType::Other],
@@ -60,6 +60,10 @@ final class FileTypeTest extends TestCase
             ['application/pdf', FileType::Pdf],
             ['text/x-php', FileType::Php],
             ['image/png', FileType::Png],
+            ['application/sql', FileType::Sql],
+            ['application/x-sql', FileType::Sql],
+            ['text/sql', FileType::Sql],
+            ['text/x-sql', FileType::Sql],
             ['image/tiff', FileType::Tiff],
             ['application/x-empty', FileType::Txt],
             ['text/plain', FileType::Txt],
@@ -90,11 +94,11 @@ final class FileTypeTest extends TestCase
     }
 
     #[DataProvider('providerPathWithShortExtensionAndFileType')]
-    public function testCreatingFromPathWithShortExtension(
+    public function testFromPathWithShortExtension(
         string $path,
         FileType $fileType,
     ): void {
-        $this->assertSame($fileType, FileType::createFromPath($path));
+        $this->assertSame($fileType, FileType::fromPath($path));
     }
 
     /**
@@ -106,17 +110,18 @@ final class FileTypeTest extends TestCase
             ['index.htm', FileType::Htm],
             ['label.jpg', FileType::Jpg],
             ['LABEL.JPG', FileType::Jpg],
+            ['backup.sql', FileType::Sql],
         ];
 
         return $provider;
     }
 
     #[DataProvider('providerNameAndFileType')]
-    public function testCreatingFromPathWithName(
+    public function testFromPathWithName(
         ?string $name,
         FileType $fileType,
     ): void {
-        $this->assertSame($fileType, FileType::createFromPath(__DIR__.'/../../../../data/files/ao-smith-label.jpeg', $name));
+        $this->assertSame($fileType, FileType::fromPath(__DIR__.'/../../../../data/files/ao-smith-label.jpeg', $name));
     }
 
     /**
@@ -136,9 +141,9 @@ final class FileTypeTest extends TestCase
         return $provider;
     }
 
-    public function testCreatingFromPathPrefersExtensionOfName(): void
+    public function testFromPathPrefersExtensionOfName(): void
     {
-        $this->assertSame(FileType::Other, FileType::createFromPath('missing.jpg', 'label.png'));
+        $this->assertSame(FileType::Other, FileType::fromPath('missing.jpg', 'label.png'));
     }
 
     #[DataProvider('providerFileTypeAndName')]
@@ -185,6 +190,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, 'PDF'],
             [FileType::Php, 'PHP'],
             [FileType::Png, 'PNG'],
+            [FileType::Sql, 'SQL'],
             [FileType::Tiff, 'TIFF'],
             [FileType::Txt, 'TXT'],
             [FileType::Wav, 'WAV'],
@@ -211,7 +217,7 @@ final class FileTypeTest extends TestCase
     }
 
     /**
-     * @return non-empty-list<array{FileType, non-empty-lowercase-string|null}>
+     * @return non-empty-list<array{FileType, ?non-empty-lowercase-string}>
      */
     public static function providerFileTypeAndExtension(): array
     {
@@ -246,6 +252,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, 'pdf'],
             [FileType::Php, 'php'],
             [FileType::Png, 'png'],
+            [FileType::Sql, 'sql'],
             [FileType::Tiff, 'tiff'],
             [FileType::Txt, 'txt'],
             [FileType::Wav, 'wav'],
@@ -261,20 +268,20 @@ final class FileTypeTest extends TestCase
     }
 
     /**
-     * @param non-empty-lowercase-string $format
+     * @param non-empty-lowercase-string $mimeType
      */
-    #[DataProvider('providerFileTypeAndFormat')]
-    public function testGettingFormat(
+    #[DataProvider('providerFileTypeAndMimeType')]
+    public function testGettingMimeType(
         FileType $fileType,
-        string $format,
+        string $mimeType,
     ): void {
-        $this->assertEquals($format, $fileType->getFormat());
+        $this->assertEquals($mimeType, $fileType->getMimeType());
     }
 
     /**
      * @return non-empty-list<array{FileType, non-empty-lowercase-string}>
      */
-    public static function providerFileTypeAndFormat(): array
+    public static function providerFileTypeAndMimeType(): array
     {
         $provider = [
             [FileType::Aac, 'audio/aac'],
@@ -307,6 +314,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, 'application/pdf'],
             [FileType::Php, 'text/x-php'],
             [FileType::Png, 'image/png'],
+            [FileType::Sql, 'application/sql'],
             [FileType::Txt, 'text/plain'],
             [FileType::Tiff, 'image/tiff'],
             [FileType::Wav, 'audio/wav'],
@@ -365,6 +373,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, false],
             [FileType::Php, false],
             [FileType::Png, false],
+            [FileType::Sql, false],
             [FileType::Tiff, false],
             [FileType::Txt, false],
             [FileType::Wav, true],
@@ -423,6 +432,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, true],
             [FileType::Php, false],
             [FileType::Png, true],
+            [FileType::Sql, false],
             [FileType::Tiff, true],
             [FileType::Txt, false],
             [FileType::Wav, true],
@@ -481,6 +491,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, true],
             [FileType::Php, true],
             [FileType::Png, false],
+            [FileType::Sql, false],
             [FileType::Tiff, false],
             [FileType::Txt, true],
             [FileType::Wav, false],
@@ -539,6 +550,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, false],
             [FileType::Php, false],
             [FileType::Png, true],
+            [FileType::Sql, false],
             [FileType::Tiff, true],
             [FileType::Txt, false],
             [FileType::Wav, false],
@@ -597,6 +609,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, false],
             [FileType::Php, true],
             [FileType::Png, false],
+            [FileType::Sql, true],
             [FileType::Tiff, false],
             [FileType::Txt, true],
             [FileType::Wav, false],
@@ -759,6 +772,11 @@ final class FileTypeTest extends TestCase
     public function testIsPng(): void
     {
         $this->assertTrue(FileType::Png->isPng()); // @phpstan-ignore-line
+    }
+
+    public function testIsSql(): void
+    {
+        $this->assertTrue(FileType::Sql->isSql()); // @phpstan-ignore-line
     }
 
     public function testIsTiff(): void

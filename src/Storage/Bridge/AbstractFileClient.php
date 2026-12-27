@@ -134,7 +134,7 @@ abstract readonly class AbstractFileClient implements FileClientInterface
                 throw new RuntimeException(sprintf('Calculating the size of the file "%s" failed.', $path));
             }
 
-            return new TemporaryFile($path, basename($key), $size, FileType::createFromPath($path), ownsBase: $ownsBase);
+            return new TemporaryFile($path, basename($key), $size, FileType::fromPath($path), ownsBase: $ownsBase);
         } catch (\Throwable $e) {
             $this->rollback($ownsBase ? $directory : $path);
 
