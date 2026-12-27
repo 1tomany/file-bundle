@@ -48,7 +48,7 @@ Every method in `DataDecoder` ends in `decode()`, which writes the data to a tem
 - Add `#[\NoDiscard]` to any method in `DataDecoder` that returns a temporary file because the file is deleted if the object is not used.
 - `decode()` ignores the MIME type declared in a data URI. The type is detected from the file when `$type` is `null`, but an empty string resolves to `FileType::Other`.
 - Every file is written to its own randomly named directory, called the base, to avoid collisions.
-- Never use the original name in the path because it can be too long or contain characters the filesystem or `ctype_print()` rejects. The file is named with a UUID and the type's extension, and the original name is only returned by `getName()`.
+- Never use the original name in the path because it can be too long or contain characters the filesystem or `ctype_print()` rejects. The file is named with a UUID and the type's extension, and the original name is only available from `$name` and `getName()`.
 - Only add the type's extension to generated names. Any other name is kept as it is, even if it doesn't have an extension.
 - `TemporaryFile` must only delete the base when `$ownsBase` is `true`. Otherwise, the base can be a directory it didn't create, like the system's temporary directory.
 - Throw an `InvalidArgumentException` when an argument is invalid and a `RuntimeException` when an operation fails.
@@ -101,7 +101,7 @@ To add a vendor:
 
 - Write a comment only for what the code can't say, such as a reason, a reference to a spec or a non-obvious constraint. Don't narrate the code. Docblock comments for static analysis or serialization are fine, however.
 - Place each parameter on its own line, with a trailing comma, when a named method in a class has two or more of them. Keep the signatures of interface and abstract methods on a single line.
-- Order the members of classes and interfaces by properties, constants, and then methods.
+- Order the members of classes and interfaces by constants, properties, and then methods.
 - Fix a bug by writing a test that reproduces it first.
 - Keep the diff to what the task needs: no unrelated renames, reformatting or refactoring.
 - Update `README.md` when the public API changes.

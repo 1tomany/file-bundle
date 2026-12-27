@@ -24,7 +24,7 @@ use function strlen;
 use function substr;
 use function trim;
 
-class TemporaryFile implements TemporaryFileInterface
+class TemporaryFile implements \JsonSerializable, TemporaryFileInterface
 {
     /**
      * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
@@ -234,6 +234,7 @@ class TemporaryFile implements TemporaryFileInterface
     /**
      * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
+    #[\Override]
     public function getExtension(): ?string
     {
         return $this->type->getExtension();
@@ -351,6 +352,25 @@ class TemporaryFile implements TemporaryFileInterface
     public function isManaged(): bool
     {
         return $this->isManaged;
+    }
+
+    /**
+     * @see \JsonSerializable
+     *
+     * @return array{
+     *   name: non-empty-string,
+     *   size: non-negative-int,
+     *   mimeType: non-empty-lowercase-string,
+     * }
+     */
+    #[\Override]
+    public function jsonSerialize(): array
+    {
+        return [
+            'name' => $this->getName(),
+            'size' => $this->getSize(),
+            'mimeType' => $this->getMimeType(),
+        ];
     }
 
     /**

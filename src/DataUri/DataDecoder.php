@@ -48,19 +48,19 @@ use const PHP_MAXPATHLEN;
 final class DataDecoder
 {
     /**
-     * Directory where all temporary files are stored.
-     *
-     * @var non-empty-string
-     */
-    private readonly string $rootDirectory;
-
-    /**
      * Sub-directory within the root directory where
      * all temporary files and directories are found.
      *
      * @var non-empty-string
      */
     public const string FILE_DIRECTORY = '1tomany-files';
+
+    /**
+     * Directory where all temporary files are stored.
+     *
+     * @var non-empty-string
+     */
+    private readonly string $rootDirectory;
 
     /**
      * @throws InvalidArgumentException when the root directory name is empty

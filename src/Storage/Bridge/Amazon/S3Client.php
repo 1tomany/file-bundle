@@ -37,6 +37,8 @@ use const FILTER_VALIDATE_IP;
 
 final readonly class S3Client
 {
+    private const int UPLOAD_TIMEOUT = 86400;
+
     private SignatureV4 $signature;
     private HttpClientInterface $httpClient;
 
@@ -56,8 +58,6 @@ final readonly class S3Client
     private string $host;
     private string $path;
     private bool $usePathStyleEndpoint;
-
-    private const int UPLOAD_TIMEOUT = 86400;
 
     /**
      * @throws InvalidArgumentException when the key or secret is empty
