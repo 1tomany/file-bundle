@@ -27,14 +27,16 @@ use function trim;
 class TemporaryFile implements TemporaryFileInterface
 {
     /**
-     * @var non-empty-lowercase-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $hash;
+    #[\Override]
+    public private(set) readonly string $hash;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $path;
+    #[\Override]
+    public private(set) readonly string $path;
 
     /**
      * @var non-empty-string
