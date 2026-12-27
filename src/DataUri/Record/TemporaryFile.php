@@ -63,9 +63,26 @@ class TemporaryFile implements TemporaryFileInterface
     public private(set) readonly FileType $type;
 
     /**
-     * @var non-empty-string
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
      */
-    private readonly string $key;
+    #[\Override]
+    public ?string $extension {
+        get => $this->getExtension();
+    }
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
+    public string $mimeType {
+        get => $this->getMimeType();
+    }
+
+    /**
+     * @see OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface
+     */
+    #[\Override]
+    public private(set) readonly string $key;
 
     /**
      * @param bool $ownsBase if true, the base directory and everything in it is deleted with the file

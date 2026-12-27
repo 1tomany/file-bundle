@@ -42,6 +42,21 @@ interface TemporaryFileInterface extends \Stringable
     public FileType $type { get; }
 
     /**
+     * @var ?non-empty-lowercase-string
+     */
+    public ?string $extension { get; }
+
+    /**
+     * @var non-empty-lowercase-string
+     */
+    public string $mimeType { get; }
+
+    /**
+     * @var non-empty-string
+     */
+    public string $key { get; }
+
+    /**
      * @return non-empty-lowercase-string
      */
     public function getHash(): string;
