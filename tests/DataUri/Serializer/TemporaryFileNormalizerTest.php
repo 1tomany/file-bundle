@@ -3,6 +3,7 @@
 namespace OneToMany\FileBundle\Tests\DataUri\Serializer;
 
 use OneToMany\FileBundle\DataUri\Contract\Record\TemporaryFileInterface;
+use OneToMany\FileBundle\DataUri\DataDecoder;
 use OneToMany\FileBundle\DataUri\Serializer\TemporaryFileNormalizer;
 use OneToMany\FileBundle\Exception\InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
@@ -96,6 +97,19 @@ final class TemporaryFileNormalizerTest extends TestCase
 
         $this->assertTrue($file->getType()->isTxt());
         $this->assertEquals('Hello, world!', $file->read());
+    }
+
+    public function testNormalizing(): void
+    {
+        $file = new DataDecoder()->decode('data:text/plain,Hello%2C%20world%21', name: 'hello.txt');
+
+        $normalizedFile = [
+            'name' => 'hello.txt',
+            'size' => 13,
+            'mimeType' => 'text/plain',
+        ];
+
+        $this->assertSame($normalizedFile, new TemporaryFileNormalizer()->normalize($file));
     }
 
     public function testDoesNotSupportNormalizationWithNonStringAndNonSymfonyFileDataAndTemporaryFileInterface(): void

@@ -56,7 +56,7 @@ Every method in `DataDecoder` ends in `decode()`, which writes the data to a tem
 To add a file type:
 
 1. Add the case to `FileType`. The name and extension are derived from it.
-2. Add its MIME types to `fromMimeType()` and `getFormat()`.
+2. Add its MIME types to `fromMimeType()` and `getMimeType()`. If `mime_content_type()` can't detect the type, like SQL files, add its extension to `fromPath()`.
 3. Add it to the `isAudio()`, `isBinary()`, `isDocument()`, `isImage()`, and `isText()` methods that apply, and to their `@phpstan-assert-if-true` annotations.
 4. Add an `is<Type>()` method.
 5. Add it to the data providers in `FileTypeTest` and write a test for the `is<Type>()` method.

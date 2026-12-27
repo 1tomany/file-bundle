@@ -176,7 +176,7 @@ Use this method when the type or source of the data is unknown. It accepts:
 
 ##### Type detection
 
-When `$type` is `null`, the type is detected with the `mime_content_type()` function, except for files with an `.htm` or `.jpg` extension, which keep that extension. The MIME type declared in a data URI is not used.
+When `$type` is `null`, the type is detected with the `mime_content_type()` function, except for files with an `.htm`, `.jpg`, or `.sql` extension, which use the type of that extension. The MIME type declared in a data URI is not used.
 
 Provide `$type` when a more specific type is needed. For example, `mime_content_type()` may return `text/plain` for Markdown or CSV files:
 
@@ -297,7 +297,7 @@ Temporary files are normalized to their name, size, and MIME type:
 {
   "name": "hello.txt",
   "size": 13,
-  "format": "text/plain"
+  "mimeType": "text/plain"
 }
 ```
 

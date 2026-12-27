@@ -491,7 +491,7 @@ final class FileTypeTest extends TestCase
             [FileType::Pdf, true],
             [FileType::Php, true],
             [FileType::Png, false],
-            [FileType::Sql, false],
+            [FileType::Sql, true],
             [FileType::Tiff, false],
             [FileType::Txt, true],
             [FileType::Wav, false],

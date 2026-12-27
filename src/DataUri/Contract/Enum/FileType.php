@@ -200,7 +200,7 @@ enum FileType
      */
     public function getMimeType(): string
     {
-        $format = match ($this) {
+        $mimeType = match ($this) {
             self::Aac => 'audio/aac',
             self::Aiff => 'audio/aiff',
             self::Bmp => 'image/bmp',
@@ -242,7 +242,7 @@ enum FileType
             default => 'application/octet-stream',
         };
 
-        return $format;
+        return $mimeType;
     }
 
     /**
@@ -298,7 +298,7 @@ enum FileType
     }
 
     /**
-     * @phpstan-assert-if-true self::Css|self::Csv|self::Doc|self::Docx|self::Htm|self::Html|self::Json|self::Jsonl|self::Markdown|self::Pdf|self::Php|self::Txt|self::Xls|self::Xlsx|self::Xml $this
+     * @phpstan-assert-if-true self::Css|self::Csv|self::Doc|self::Docx|self::Htm|self::Html|self::Js|self::Json|self::Jsonl|self::Markdown|self::Pdf|self::Php|self::Sql|self::Txt|self::Xls|self::Xlsx|self::Xml $this
      */
     public function isDocument(): bool
     {
@@ -315,6 +315,7 @@ enum FileType
             self::Markdown,
             self::Pdf,
             self::Php,
+            self::Sql,
             self::Txt,
             self::Xls,
             self::Xlsx,
@@ -343,7 +344,7 @@ enum FileType
     }
 
     /**
-     * @phpstan-assert-if-true self::Css|self::Csv|self::Htm|self::Html|self::Json|self::Jsonl|self::Markdown|self::Php|self::Txt|self::Xml $this
+     * @phpstan-assert-if-true self::Css|self::Csv|self::Htm|self::Html|self::Js|self::Json|self::Jsonl|self::Markdown|self::Php|self::Sql|self::Txt|self::Xml $this
      */
     public function isText(): bool
     {

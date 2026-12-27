@@ -33,7 +33,7 @@ $command = function (
     // Decode an existing file
     $tempFiles[] = $dataDecoder->decode(__DIR__.'/../data/files/ao-smith-label.jpeg');
 
-    // Decode base64 encoded data with a known format
+    // Decode base64 encoded data with a known MIME type
     $tempFiles[] = $dataDecoder->decodeBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQImWNgAAIAAAUAAWJVMogAAAAASUVORK5CYII=', 'image/png', '1x1.png');
 
     // Decode plaintext and use "hello_world.txt" as the display name
@@ -60,7 +60,7 @@ $command = function (
         $tempFile->delete();
     }
 
-    $io->table(['Path', 'Name', 'Size', 'MimeType', 'Key'], [
+    $io->table(['Path', 'Name', 'Size', 'MIME Type', 'Key'], [
         ...$tableRows,
     ]);
 

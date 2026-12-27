@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- **Renamed the `getFormat()` method to `getMimeType()`** in `FileType`, `OutputType`, `TemporaryFile`, and `TemporaryFileInterface`. Rename the method in your own classes if they implement `TemporaryFileInterface`.
+- **Renamed the `FileType::createFromType()` method to `FileType::fromMimeType()`**, and its `$type` argument to `$mimeType`
+- **Renamed the `FileType::createFromPath()` method to `FileType::fromPath()`**
+- **Renamed the `format` key to `mimeType` in the array returned by `TemporaryFileNormalizer::normalize()`.** Update any client that reads this key from a serialized `TemporaryFileInterface` object.
+- Added the `Sql` case and `isSql()` method to `FileType`. It is a text and document type with the MIME type `application/sql`, and is also resolved from `application/x-sql`, `text/sql`, and `text/x-sql`. Add the case to any `match` expression that handles every `FileType`.
+- **Files with an `.sql` extension now have the type `FileType::Sql`.** They were detected by their contents before, which is usually `text/plain`, so their MIME type is now `application/sql` and the extension of their path and key is `.sql` instead of `.txt`.
+- Fixed the PHPStan assertions of the `isDocument()` and `isText()` methods of `FileType`, which were missing the `Js` case
+
 ## 0.3.0
 
 - Added the `$key` property and `getKey()` method to `UploadResponse`, which return the key the file was saved under. Surrounding whitespace and leading slashes are removed from it, so it can be different from the `$remoteKey` argument of the `upload()` method.
