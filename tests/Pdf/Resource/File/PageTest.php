@@ -40,18 +40,18 @@ final class PageTest extends TestCase
         new Page(OutputType::Text, '', -1);
     }
 
-    #[DataProvider('providerOutputTypeAndFormat')]
+    #[DataProvider('providerOutputTypeAndMimeType')]
     public function testConvertingToDataUri(
         OutputType $outputType,
-        string $format,
+        string $mimeType,
     ): void {
-        $this->assertSame('data:'.$format.';base64,'.base64_encode('data'), new Page($outputType, 'data')->toDataUri());
+        $this->assertSame("data:{$mimeType};base64,".base64_encode('data'), new Page($outputType, 'data')->toDataUri());
     }
 
     /**
      * @return list<array{OutputType, non-empty-lowercase-string}>
      */
-    public static function providerOutputTypeAndFormat(): array
+    public static function providerOutputTypeAndMimeType(): array
     {
         return [
             [OutputType::Jpeg, 'image/jpeg'],

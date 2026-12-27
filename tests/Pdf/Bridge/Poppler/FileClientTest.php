@@ -220,13 +220,7 @@ final class FileClientTest extends TestCase
         int $width,
         int $height,
     ): void {
-        $pages = new FileClient()->convert(
-            $path,
-            $page,
-            $page,
-            $outputType,
-            $resolution,
-        );
+        $pages = new FileClient()->convert($path, $page, $page, $outputType, $resolution);
 
         $page = $pages->current();
         $this->assertInstanceOf(Page::class, $page);
@@ -234,8 +228,8 @@ final class FileClientTest extends TestCase
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $this->assertInstanceOf(\finfo::class, $finfo);
 
-        $format = $finfo->buffer($page->data);
-        $this->assertSame($outputType->getFormat(), $format);
+        $mimeType = $finfo->buffer($page->data);
+        $this->assertSame($outputType->getMimeType(), $mimeType);
 
         $image = imagecreatefromstring($page->data);
         $this->assertInstanceOf(\GdImage::class, $image);

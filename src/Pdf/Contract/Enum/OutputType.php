@@ -33,7 +33,7 @@ enum OutputType
     /**
      * @return non-empty-lowercase-string
      */
-    public function getFormat(): string
+    public function getMimeType(): string
     {
         $format = match ($this) {
             self::Jpeg => 'image/jpeg',
